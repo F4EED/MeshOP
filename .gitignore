@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.env
+mdp.md
+.venv/
+data/
+maps/*.pmtiles
+!maps/france-light.pmtiles
+tools/pmtiles
+tools/pmtiles.exe
+*.log
+.DS_Store

@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MeshOP</title>
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+  <div class="page-window">
+    <header class="banner">
+      <div class="brand">
+        <strong>MeshOP</strong>
+        <span id="window-title">Fenêtre</span>
+      </div>
+      <span id="operation-label">Dispositif</span>
+      <time id="clock" class="clock"></time>
+      <div class="lamps">
+        <span id="map-status" class="lamp">Carte</span>
+        <span id="gateway-status" class="lamp">M7</span>
+        <span id="broker-status" class="lamp">Broker</span>
+      </div>
+    </header>
+
+    <main class="panel">
+      <div class="panel-head">
+        <h1 id="panel-title">Fenêtre</h1>
+        <div class="panel-actions">
+          <a href="/">Poste</a>
+          <a href="/carte" target="meshop-carte">Carte</a>
+        </div>
+      </div>
+      <div class="panel-body" id="panel-body"></div>
+    </main>
+
+    <footer class="statusbar">
+      <span id="window-detail">Fenêtre indépendante</span>
+      <span>Les autres fenêtres restent utilisables</span>
+    </footer>
+  </div>
+
+  <script src="/js/cop.js"></script>
+  <script src="/js/fenetre.js"></script>
+</body>
+</html>

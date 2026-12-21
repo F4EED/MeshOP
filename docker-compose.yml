@@ -1,0 +1,14 @@
+services:
+  meshop:
+    build: .
+    ports:
+      - "8765:8080"
+      - "1884:1883"
+    volumes:
+      - meshop-data:/data
+    env_file:
+      - .env
+    restart: unless-stopped
+
+volumes:
+  meshop-data:

@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MeshOP — Poste</title>
+  <link rel="stylesheet" href="/vendor/maplibre-gl.css">
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+  <div class="console-shell">
+    <header class="banner">
+      <div class="brand">
+        <strong>MeshOP</strong>
+        <span>Poste de commandement</span>
+      </div>
+      <label>Dispositif
+        <input id="operation-name" type="text" maxlength="80">
+      </label>
+      <time id="clock" class="clock"></time>
+      <div class="lamps">
+        <span id="map-status" class="lamp">Carte</span>
+        <span id="gateway-status" class="lamp">M7</span>
+        <span id="broker-status" class="lamp">Broker</span>
+      </div>
+    </header>
+
+    <nav class="toolbar">
+      <button type="button" data-open="carte">Carte plein écran</button>
+      <button type="button" id="dual-screen">Deux écrans</button>
+      <button type="button" id="restore-map">Réintégrer la carte</button>
+      <button type="button" data-open="noeuds">Situation</button>
+      <button type="button" data-open="messages">Messages</button>
+      <button type="button" data-open="journal">Main courante</button>
+      <button type="button" data-open="passerelle">Passerelle</button>
+      <button type="button" data-open="fonds">Fonds</button>
+      <button type="button" data-open="settings">Nœud radio</button>
+    </nav>
+
+    <main class="workspace" id="workspace">
+      <section class="map-panel">
+        <div id="map"></div>
+        <p class="attrib">Fond Protomaps © OpenStreetMap · Contours IGN / Admin Express via france-geojson</p>
+      </section>
+
+      <div class="side">
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Situation des nœuds</h2>
+            <div class="panel-actions">
+              <button type="button" data-open="noeuds">Fenêtre</button>
+            </div>
+          </div>
+          <div class="panel-body">
+            <input id="node-filter" type="search" placeholder="Filtrer un indicatif">
+            <div id="node-table"></div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Messages</h2>
+            <div class="panel-actions">
+              <button type="button" data-open="messages">Fenêtre</button>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div id="message-table"></div>
+            <form id="message-form" class="form-row">
+              <input id="message-text" type="text" maxlength="200" placeholder="Message court">
+              <button class="primary" type="submit">Envoyer</button>
+            </form>
+            <p id="message-detail" class="help"></p>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Main courante</h2>
+            <div class="panel-actions">
+              <button type="button" data-open="journal">Fenêtre</button>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div id="journal-table"></div>
+            <form id="journal-form" class="form-row">
+              <input id="journal-text" type="text" maxlength="500" placeholder="Noter un fait">
+              <button class="primary" type="submit">Ajouter</button>
+            </form>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="statusbar">
+      <span id="gateway-detail">Passerelle en attente</span>
+      <span id="layout-detail">Un écran : carte et suivi dans la même fenêtre</span>
+    </footer>
+  </div>
+
+  <script src="/vendor/maplibre-gl.js"></script>
+  <script src="/vendor/pmtiles.js"></script>
+  <script src="/js/cop.js"></script>
+  <script src="/js/map-view.js"></script>
+  <script src="/js/console.js"></script>
+</body>
+</html>

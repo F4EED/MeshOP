@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MeshOP — Nœud radio</title>
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+  <div class="page-settings">
+    <header class="banner">
+      <div class="brand">
+        <strong>MeshOP</strong>
+        <span>Paramétrage du nœud Meshtastic</span>
+      </div>
+      <span></span>
+      <time id="clock" class="clock"></time>
+      <div class="lamps">
+        <a class="lamp" href="/">Poste</a>
+        <a class="lamp" href="/carte" target="meshop-carte">Carte</a>
+      </div>
+    </header>
+
+    <main class="settings-wrap">
+      <p id="settings-status" class="help" style="grid-column: 1 / -1;">Lecture du nœud…</p>
+
+      <form id="settings-form" style="display: contents;">
+        <section>
+          <h2>Identité</h2>
+          <label>Nom long
+            <input id="long-name" maxlength="24">
+          </label>
+          <label>Nom court
+            <input id="short-name" maxlength="4">
+          </label>
+          <label>Rôle
+            <select id="role">
+              <option value="0">Client</option>
+              <option value="1">Client muet</option>
+              <option value="2">Routeur</option>
+              <option value="5">Traceur</option>
+              <option value="11">Routeur tardif</option>
+              <option value="12">Client de base</option>
+            </select>
+          </label>
+        </section>
+
+        <section>
+          <h2>Radio LoRa</h2>
+          <label>Région
+            <select id="region">
+              <option value="3">Union européenne 868 MHz</option>
+              <option value="0">Non définie</option>
+            </select>
+          </label>
+          <label>Préréglage
+            <select id="modem-preset">
+              <option value="0">Longue portée rapide</option>
+              <option value="7">Longue portée modérée</option>
+              <option value="1">Longue portée lente</option>
+              <option value="4">Moyenne portée rapide</option>
+              <option value="3">Moyenne portée lente</option>
+              <option value="6">Courte portée rapide</option>
+              <option value="5">Courte portée lente</option>
+            </select>
+          </label>
+          <label>Nombre de sauts
+            <input id="hop-limit" type="number" min="0" max="7">
+          </label>
+          <label>Puissance d'émission, 0 pour le maximum légal
+            <input id="tx-power" type="number" min="0" max="30">
+          </label>
+          <label>Créneau de fréquence, 0 pour le calcul automatique
+            <input id="channel-num" type="number" min="0">
+          </label>
+          <label class="check"><input id="tx-enabled" type="checkbox"> Émission autorisée</label>
+          <label class="check"><input id="use-preset" type="checkbox"> Utiliser le préréglage</label>
+        </section>
+
+        <section>
+          <h2>Canal principal</h2>
+          <label>Nom
+            <input id="channel-name" maxlength="11">
+          </label>
+          <label>Clé Base64, laisser vide pour conserver la clé actuelle
+            <input id="channel-psk" autocomplete="off">
+          </label>
+          <label class="check"><input id="uplink" type="checkbox"> Remontée MQTT</label>
+          <label class="check"><input id="downlink" type="checkbox"> Descente MQTT</label>
+        </section>
+
+        <section>
+          <h2>Position</h2>
+          <label>Intervalle de position, en secondes
+            <input id="position-secs" type="number" min="0">
+          </label>
+          <label class="check"><input id="smart-position" type="checkbox"> Position intelligente</label>
+          <label class="check"><input id="fixed-position" type="checkbox"> Position fixe</label>
+        </section>
+
+        <section>
+          <h2>Réseau du M7</h2>
+          <label class="check"><input id="eth-enabled" type="checkbox"> Ethernet activé</label>
+          <label class="check"><input id="wifi-enabled" type="checkbox"> Wi-Fi activé</label>
+          <label>SSID Wi-Fi
+            <input id="wifi-ssid">
+          </label>
+          <label>Mot de passe Wi-Fi, laisser vide pour conserver l'actuel
+            <input id="wifi-psk" type="password" autocomplete="off">
+          </label>
+        </section>
+
+        <section>
+          <h2>MQTT du nœud</h2>
+          <label class="check"><input id="mqtt-enabled" type="checkbox"> Passerelle MQTT activée</label>
+          <label>Adresse du broker, par exemple 192.168.1.74:1884
+            <input id="mqtt-address">
+          </label>
+          <label>Identifiant
+            <input id="mqtt-username">
+          </label>
+          <label>Mot de passe, laisser vide pour conserver l'actuel
+            <input id="mqtt-password" type="password" autocomplete="off">
+          </label>
+          <label>Racine des topics
+            <input id="mqtt-root">
+          </label>
+          <label class="check"><input id="mqtt-encryption" type="checkbox"> Chiffrement MQTT</label>
+          <label class="check"><input id="mqtt-tls" type="checkbox"> TLS</label>
+          <label class="check"><input id="mqtt-proxy" type="checkbox"> Proxy client, à laisser désactivé pour un M7 Ethernet</label>
+          <label class="check"><input id="ok-to-mqtt" type="checkbox"> Autoriser la remontée vers MQTT</label>
+          <label class="check"><input id="ignore-mqtt" type="checkbox"> Ignorer le trafic MQTT entrant</label>
+        </section>
+
+        <div class="settings-actions">
+          <button class="primary" type="submit">Enregistrer sur le nœud</button>
+          <p id="settings-detail" class="help"></p>
+        </div>
+      </form>
+    </main>
+
+    <footer class="statusbar">
+      <span>Les changements peuvent faire redémarrer le nœud</span>
+      <span>Un seul client TCP à la fois</span>
+    </footer>
+  </div>
+
+  <script src="/js/cop.js"></script>
+  <script src="/js/settings.js"></script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+.git
+.venv
+__pycache__
+data
+maps/*.pmtiles
+!maps/france-light.pmtiles
+tools
+*.md
+docs

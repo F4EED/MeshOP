@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Connexion MeshOP</title>
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body class="login-page">
+  <main class="login-card">
+    <h1>MeshOP</h1>
+    <p class="help">Accès au poste de commandement local.</p>
+    <form id="login-form">
+      <label>Identifiant
+        <input id="username" type="text" autocomplete="username" value="meshop">
+      </label>
+      <label>Mot de passe
+        <input id="password" type="password" autocomplete="current-password">
+      </label>
+      <button class="primary" type="submit">Ouvrir le poste</button>
+      <p id="login-detail" class="help"></p>
+    </form>
+  </main>
+  <script>
+    document.getElementById("login-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const detail = document.getElementById("login-detail");
+      const response = await fetch("/api/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          username: document.getElementById("username").value,
+          password: document.getElementById("password").value,
+        }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        detail.textContent = data.detail || "Connexion refusée";
+        return;
+      }
+      location.href = "/";
+    });
+  </script>
+</body>
+</html>

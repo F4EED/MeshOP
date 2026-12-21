@@ -1,0 +1,92 @@
+# Architecture
+
+Ce document décrit l’architecture de la première version locale.
+
+## Vue d’ensemble
+
+MeshOP sépare trois couches.
+
+1. **Adaptateurs radio.** Ils lisent Meshtastic, puis MeshCore, puis APRS en réception. Chaque source produit les mêmes objets : position, message, état de nœud.
+2. **Modèle opérationnel.** Équipes, moyens, statuts, points d’intérêt, interventions, main courante, fraîcheur.
+3. **Interfaces.** Le poste PC dans le navigateur. Plus tard, une vue terrain simple sur téléphone.
+
+Le chef de dispositif voit des équipes et des événements. Il n’a pas à connaître le protocole radio.
+
+```text
+Téléphone ou terminal
+        │ USB / Bluetooth / Wi-Fi
+        ▼
+   Balise mesh  ──── réseau privé ────  ThinkNode M7
+                                           │ Ethernet TCP 4403
+                                           ▼
+                              ┌─────────────────────────┐
+                              │ Conteneur MeshOP        │
+                              │  interface web          │
+                              │  API et journal         │
+                              │  broker MQTT privé      │
+                              │  serveur de cartes      │
+                              │  extracteur PMTiles     │
+                              └───────────┬─────────────┘
+                                          │
+                                          ▼
+                              Volume : cartes, config, main courante
+```
+
+## Conteneur unique
+
+Le poste PC est livré dans un seul conteneur. Pour le public visé, « lancer MeshOP » doit correspondre à un seul geste, puis à l’ouverture du navigateur.
+
+Le conteneur embarque le logiciel :
+
+- interface web ;
+- API et main courante ;
+- broker MQTT local, avec authentification, publié sur le port machine 1884 ;
+- serveur de fichiers cartographiques, avec requêtes HTTP `Range` ;
+- binaire `pmtiles`, pour préparer une zone lorsque Internet est disponible.
+
+Le conteneur n’embarque pas les données de mission. Cartes téléchargées, configuration, journaux et traces restent dans un volume. Une mise à jour de l’image ne doit pas effacer un dispositif en cours.
+
+## Réseau et passerelle
+
+Le branchement par défaut est un Elecrow ThinkNode M7 en Ethernet sur le réseau local du PC. Le conteneur ouvre le port TCP 4403 de cette adresse. Ce mode fonctionne avec Docker Desktop, y compris sous Windows.
+
+L’USB reste possible plus tard. Sous Windows, Docker Desktop passe par WSL2, et la clé doit être rattachée à chaque débranchement ou redémarrage. Ce parcours est trop fragile pour le jour J tant que le RJ45 est disponible.
+
+Le broker public Meshtastic n’est pas utilisé pour un dispositif. Le canal et la clé appartiennent à l’organisation qui déploie. Le M7 ne doit pas rester sur un canal public pendant l’événement.
+
+## Cartes
+
+Le serveur local doit honorer les requêtes `Range`. Une archive PMTiles se lit par morceaux. Sans ce support, le fond reste vide.
+
+Trois niveaux de fond sont prévus :
+
+- fond France léger, livré avec l’image, utilisable hors ligne dès le premier démarrage ;
+- zone détaillée, extraite avant le départ lorsque Internet est disponible ;
+- pack France complet, téléchargement optionnel pour une structure qui a le disque.
+
+Le détail est dans [CARTOGRAPHIE.md](CARTOGRAPHIE.md).
+
+## Données
+
+La première version conserve :
+
+- la configuration du dispositif ;
+- les équipes et leurs statuts ;
+- les positions reçues, avec leur source et leur heure ;
+- les messages courts et les accusés ;
+- la main courante.
+
+Elle ne conserve pas de dossier médical. Les règles de durée et d’accès sont dans [DONNEES-PERSONNELLES.md](DONNEES-PERSONNELLES.md).
+
+## Hors ligne
+
+Le poste doit ouvrir la carte, afficher les dernières positions connues, et continuer la main courante lorsque Internet est coupé. Seules la préparation d’un nouveau fond détaillé, et un éventuel lien vers un second site encore connecté, demandent Internet.
+
+## Ce qui attend une version suivante
+
+- MeshCore en écriture, après mesure de la fraîcheur des positions.
+- Émission APRS, uniquement sous la responsabilité d’un titulaire de licence.
+- Vue poignet ou mode gros boutons.
+- Pont ATAK.
+- Pack IGN, si les droits de redistribution le permettent.
+- Authentification multi-utilisateurs avancée, au-delà d’un accès limité au réseau local.
