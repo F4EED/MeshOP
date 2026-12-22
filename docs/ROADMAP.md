@@ -42,6 +42,8 @@ Critère : une équipe apparaît sur la carte, un message fait l’aller-retour,
 - Messages rapides.
 - Export de la main courante.
 
+État : les équipes peuvent être constituées, liées à une ou plusieurs balises, et suivies avec un statut. La carte et la situation peuvent n’afficher que ces équipes, ou tous les nœuds. Un signalement se lance par clic droit sur la carte, se stocke avec sa position, s’envoie sur Meshtastic comme waypoint, et s’affiche sur le poste comme sur le terminal équipe. Un signalement faux ou obsolète se désactive dans la fenêtre Signalements, ou par clic droit sur le waypoint de la carte ; la suppression part sur le canal MeshOP. **Envoyer tous les waypoints** renvoie les waypoints actifs sur ce canal et retire ceux des signalements désactivés. Les points fixes, le suivi complet des interventions et l’export de la main courante restent à faire.
+
 Critère : le scénario DPS de [EMPLOI.md](EMPLOI.md) se tient sans outil extérieur pour la situation partagée.
 
 ## 5. Essai terrain
@@ -54,9 +56,9 @@ Critère : le scénario DPS de [EMPLOI.md](EMPLOI.md) se tient sans outil extér
 
 - MeshCore.
 - APRS en réception.
-- Accès tablette sur le réseau local, avec un contrôle d’accès.
+- Contrôle d’accès plus fin pour les terminaux du réseau local.
 - Pack France complet.
-- Vue terrain plus simple sur téléphone.
+- Vue terrain encore plus simple sur téléphone. Le terminal équipe actuel ouvre déjà la carte et les signalements à `/terrain`.
 - Documentation collectivité : droits, conservation, exercice.
 
 ## Hors première trajectoire

@@ -33,6 +33,10 @@ def encode_fixed32(field: int, value: int) -> bytes:
     return _key(field, 5) + struct.pack("<I", value & 0xFFFFFFFF)
 
 
+def encode_sfixed32(field: int, value: int) -> bytes:
+    return _key(field, 5) + struct.pack("<i", int(value))
+
+
 def encode_bytes(field: int, value: bytes) -> bytes:
     return _key(field, 2) + _varint(len(value)) + value
 

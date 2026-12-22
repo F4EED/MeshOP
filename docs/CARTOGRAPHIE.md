@@ -23,11 +23,11 @@ L’image contient un fond utilisable hors ligne dès le premier démarrage :
 - contours des départements et villes principales ;
 - PMTiles France à zooms bas, suffisant pour se situer et cadrer un dispositif.
 
-Ce fond évite une carte vide le jour où personne n’a préparé le détail. Il reste assez léger pour voyager avec l’image.
+Ce fond évite une carte vide le jour où personne n’a préparé le détail. Il reste assez léger pour voyager avec l’image. Lorsqu’une archive détaillée est en service, le fond France léger reste dessous. Hors de l’emprise de l’archive, ou au-delà de son zoom utile, la carte continue d’afficher la France au lieu d’un fond gris.
 
 ### 2. Zone du dispositif, préparée avant le départ
 
-Quand Internet est disponible, l’opérateur sélectionne le secteur sur la carte et lance l’extraction. L’archive obtenue devient le fond détaillé.
+Quand Internet est disponible, l’opérateur sélectionne le secteur sur la carte et lance l’extraction. Dans la fenêtre Fonds, il choisit l’archive obtenue, puis clique **Valider l'archive**. Ce clic fixe le fond cartographique et ferme la fenêtre de choix. Le poste reste ouvert. Si la vue sort de l’archive validée, MeshOP garde ce choix et affiche le fond France léger, ou une autre archive locale qui couvre le centre, jusqu’au retour dans la zone.
 
 Ordres de grandeur observés sur des extractions Protomaps aux zooms 9 à 15, pour une zone déjà cadrée :
 
@@ -64,3 +64,21 @@ Les fonds IGN sont souvent préférés par les collectivités. Leur redistributi
 ## Attribution
 
 La carte affiche au minimum : © les contributeurs OpenStreetMap, et la mention du fond Protomaps lorsque ce fond est utilisé. Toute archive redistribuée conserve ces mentions.
+
+## Position du curseur
+
+Lorsque le curseur survole le fond, la carte affiche sa position en bas à gauche :
+
+- degrés, minutes, secondes ;
+- degrés décimaux ;
+- UTM WGS 84 ;
+- locator Maidenhead, sur 8 caractères ;
+- carroyage DFCI, calculé en Lambert II étendu.
+
+Ces conversions sont faites dans le navigateur. Elles restent disponibles hors ligne, sans service de géocodage. Hors de la grille DFCI, la ligne DFCI indique **hors zone**.
+
+## Marqueurs
+
+Un nœud hors équipe reste affiché par son indicatif. Une balise affectée à une équipe est marquée par un pointeur, avec à côté le nom de l’équipe. Si l’équipe compte plusieurs balises, le nom court de la balise suit le nom de l’équipe. Le survol du pointeur affiche la composition de l’équipe dans une infobulle pendant 4 secondes.
+
+Un clic droit sur le fond ouvre **Nouvelle équipe**. La position lue à cet endroit, la même que celle du survol, est enregistrée comme position géographique de l’équipe. Tant qu’aucune balise de l’équipe n’a de position, un pointeur d’équipe reste à cet endroit, avec le nom de l’équipe. Un clic droit sur le pointeur d’une équipe propose aussi **Modifier l’équipe**. Le même menu est disponible sur la situation et sur la liste des équipes. Une création depuis la situation, sans clic sur la carte, n’enregistre pas de position.

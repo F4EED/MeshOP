@@ -5,9 +5,10 @@ Une position de bénévole, d’agent ou d’équipier est une donnée personnel
 ## Ce que la première version traite
 
 - identité d’équipe ou indicatif court, plutôt que l’état civil lorsque c’est possible ;
-- positions et heures ;
+- positions et heures, y compris la position d’une équipe lue sur la carte ;
 - statuts ;
 - messages opérationnels ;
+- signalements d’événement ou de moyen, avec la position du clic sur la carte, sans identité de victime ni dossier médical ; un signalement désactivé reste enregistré localement, avec le motif, et n’est plus affiché sur les cartes ;
 - main courante.
 
 La première version ne traite pas de données de santé. Un bilan patient, une pathologie ou une identité de victime restent hors de MeshOP.

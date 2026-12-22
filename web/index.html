@@ -17,6 +17,7 @@
       <label>Dispositif
         <input id="operation-name" type="text" maxlength="80">
       </label>
+      <span id="display-mode" class="mode-badge normal" title="Mode d'affichage de la carte et de la situation">Mode normal</span>
       <time id="clock" class="clock"></time>
       <div class="lamps">
         <span id="map-status" class="lamp">Carte</span>
@@ -28,8 +29,11 @@
     <nav class="toolbar">
       <button type="button" data-open="carte">Carte plein écran</button>
       <button type="button" id="dual-screen">Deux écrans</button>
-      <button type="button" id="restore-map">Réintégrer la carte</button>
+      <button type="button" id="restore-map" hidden>Réintégrer la carte</button>
       <button type="button" data-open="noeuds">Situation</button>
+      <button type="button" data-open="equipes">Équipes</button>
+      <button type="button" data-open="signalements">Signalements</button>
+      <button type="button" data-open="terrain">Terminal équipe</button>
       <button type="button" data-open="messages">Messages</button>
       <button type="button" data-open="journal">Main courante</button>
       <button type="button" data-open="passerelle">Passerelle</button>
@@ -40,18 +44,24 @@
     <main class="workspace" id="workspace">
       <section class="map-panel">
         <div id="map"></div>
+        <div id="cursor-pos" class="cursor-pos" aria-live="polite">Survolez la carte</div>
         <p class="attrib">Fond Protomaps © OpenStreetMap · Contours IGN / Admin Express via france-geojson</p>
       </section>
 
       <div class="side">
         <section class="panel">
           <div class="panel-head">
-            <h2>Situation des nœuds</h2>
+            <h2 id="situation-title">Situation des nœuds</h2>
             <div class="panel-actions">
+              <button type="button" data-open="equipes">Équipes</button>
               <button type="button" data-open="noeuds">Fenêtre</button>
             </div>
           </div>
           <div class="panel-body">
+            <div class="scope-toggle" id="scope-toggle" role="group" aria-label="Affichage de la carte">
+              <button type="button" data-scope="teams">Équipes constituées</button>
+              <button type="button" data-scope="all">Tous les nœuds</button>
+            </div>
             <input id="node-filter" type="search" placeholder="Filtrer un indicatif">
             <div id="node-table"></div>
           </div>
@@ -95,13 +105,17 @@
     <footer class="statusbar">
       <span id="gateway-detail">Passerelle en attente</span>
       <span id="layout-detail">Un écran : carte et suivi dans la même fenêtre</span>
+      <span class="app-version">MeshOP</span>
     </footer>
   </div>
 
   <script src="/vendor/maplibre-gl.js"></script>
   <script src="/vendor/pmtiles.js"></script>
   <script src="/js/cop.js"></script>
+  <script src="/js/geo.js"></script>
   <script src="/js/map-view.js"></script>
+  <script src="/js/signal.js"></script>
+  <script src="/js/team-menu.js"></script>
   <script src="/js/console.js"></script>
 </body>
 </html>

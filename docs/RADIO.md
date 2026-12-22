@@ -14,7 +14,7 @@ Un même boîtier ne parle pas Meshtastic et MeshCore en même temps. « Compati
 
 En France, le réglage communautaire courant, côté Gaulix, est Long Moderate : 869,4625 MHz, largeur 125 kHz. Un dispositif MeshOP utilise ce cadre de fréquences, avec un canal privé et une clé propre.
 
-La plupart des nœuds peuvent relayer. Une position peut être diffusée régulièrement. La remontée vers le PC passe par une passerelle Meshtastic.
+La plupart des nœuds peuvent relayer. Une position peut être diffusée régulièrement. La remontée vers le PC passe par une passerelle Meshtastic. MeshOP envoie les waypoints et le texte de position sur le canal choisi dans la page de paramétrage du nœud. Par défaut, ce canal s’appelle `MeshOP-sign`. Les messages du poste restent sur le canal principal, sauf ce texte de signalement.
 
 Le branchement par défaut est un Elecrow ThinkNode M7, version Meshtastic, joint en Ethernet. Le PC ouvre l’API téléphone en TCP sur le port 4403. Un seul client tient cette liaison. Le Wi-Fi du M7 reste possible, mais le RJ45 est le mode prévu pour le poste. Voir [INSTALLATION.md](INSTALLATION.md).
 
@@ -53,10 +53,15 @@ Le pont acceptable, s’il est ajouté plus tard, reste étroit : positions en c
 - positions ;
 - statuts courts ;
 - alertes ;
+- signalements codés, avec famille, type, gravité, position et indicatif ;
+- waypoints Meshtastic pour chaque signalement enregistré, avec la position, en plus du texte `SIG` ;
+- suppression d’un waypoint, même identifiant et `expire` à 1, plus le texte `SIGDEL`, lorsqu’un signalement est désactivé ;
 - messages brefs, avec accusé ;
 - points d’intérêt utiles au dispositif.
 
 La voix reste sur la radio. Un bilan patient, une photo ou une conversation longue saturent le canal et sortent du périmètre de la première version.
+
+Le texte `SIG` et le waypoint partent sur le canal MeshOP, `MeshOP-sign` tant qu’aucun autre canal n’a été choisi. La désactivation d’un signalement renvoie sur ce même canal le même waypoint, avec `expire` à 1, pour que les clients le retirent, et le texte `SIGDEL` suivi du numéro. Le point n’est pas renommé. Les waypoints MeshOP ne sont pas verrouillés : un client qui ignore les mises à jour d’un waypoint verrouillé, comme l’application Apple actuelle, peut alors appliquer `expire` à 1 et retirer le point. MeshOP répète `expire` à 1 quelques secondes plus tard. Si le waypoint d’origine d’un signalement déjà désactivé revient sur le mesh, MeshOP renvoie la suppression, pour que le point ne reste pas sur les clients. **Envoyer tous les waypoints** renvoie les waypoints des signalements actifs sur ce canal, et répète la suppression des signalements désactivés. Ce canal doit être présent sur le M7. MeshOP n’en crée pas un s’il manque. La carte MeshOP et le terminal `/terrain` placent le signalement. La cartographie MUI actuelle du T-Deck dessine les nœuds qui ont une position. Elle ne trace pas encore les waypoints sur cette carte : le firmware Meshtastic UI n’a pas encore cette couche. Le texte du signalement reste lisible dans le canal. Les applications téléphone Meshtastic affichent un waypoint. Une équipe voit le point sur le terminal MeshOP `/terrain`.
 
 ## Matériel
 

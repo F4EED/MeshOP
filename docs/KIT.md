@@ -13,7 +13,7 @@ La facilité de mise en œuvre se mesure au temps qu’un non-spécialiste met �
 ## Radio
 
 - un Elecrow ThinkNode M7 Meshtastic, antennes montées, RJ45 vers le réseau du PC, alimentation USB ou PoE 802.3af ;
-- une balise par équipe, ou par véhicule ;
+- une ou plusieurs balises par équipe, selon le nombre de porteurs ou de véhicules ;
 - un ou deux relais si le site coupe les liaisons directes ;
 - des batteries chargées, et un câble de recharge ;
 - une antenne adaptée au rôle : courte pour un porteur, plus dégagée pour un relais ou le PC.
@@ -22,7 +22,8 @@ Les balises sont flashées avec le firmware officiel, région France, canal priv
 
 ## Terrain
 
-- un téléphone par équipe, avec l’application prévue, déjà appairée si le mode retenu le demande ;
+- un téléphone ou une tablette par équipe, pour ouvrir `http://meshop.local/terrain` sur le réseau local du PC ;
+- un T-Deck lit le texte du signalement dans le canal MeshOP, `MeshOP-sign` par défaut ; la carte MeshOP et le terminal `/terrain` placent le point ; la cartographie MUI actuelle ne trace pas encore les waypoints ; la désactivation d’un signalement, depuis la fenêtre Signalements ou par clic droit sur le waypoint, envoie `SIGDEL` et renvoie le même waypoint, déverrouillé, avec `expire` à 1 sur ce canal, pour que les clients le retirent ; MeshOP répète cette suppression si le point d’origine revient ; **Envoyer tous les waypoints** renvoie les points actifs et les suppressions sur ce même canal ;
 - une fiche d’une page ;
 - la liste des équipes et des indicatifs courts ;
 - une radio vocale, indépendante de MeshOP.

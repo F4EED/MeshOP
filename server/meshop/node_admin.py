@@ -33,6 +33,7 @@ ROLE_LABELS = {
     12: "Client de base",
 }
 REGION_LABELS = {0: "Non définie", 3: "Union européenne 868 MHz"}
+CHANNEL_ROLE_LABELS = {0: "Désactivé", 1: "Principal", 2: "Secondaire"}
 PRESET_LABELS = {
     0: "Longue portée rapide",
     1: "Longue portée lente",
@@ -117,6 +118,22 @@ def parse_channel(payload: bytes) -> dict[str, Any]:
         "uplink_enabled": as_bool(first(settings, 5)),
         "downlink_enabled": as_bool(first(settings, 6)),
         "settings_raw": settings_raw,
+        "role_label": CHANNEL_ROLE_LABELS.get(as_int(first(fields, 3), 0) or 0, str(as_int(first(fields, 3), 0) or 0)),
+        "enabled": (as_int(first(fields, 3), 0) or 0) != 0,
+    }
+
+
+def channel_public(channel: dict[str, Any]) -> dict[str, Any]:
+    role = int(channel.get("role") or 0)
+    return {
+        "index": int(channel.get("index") or 0),
+        "role": role,
+        "role_label": CHANNEL_ROLE_LABELS.get(role, str(role)),
+        "name": str(channel.get("name") or ""),
+        "enabled": role != 0,
+        "psk_set": bool(channel.get("psk_set")),
+        "uplink_enabled": bool(channel.get("uplink_enabled")),
+        "downlink_enabled": bool(channel.get("downlink_enabled")),
     }
 
 

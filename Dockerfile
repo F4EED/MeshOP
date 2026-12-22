@@ -21,6 +21,7 @@ WORKDIR /app
 COPY server/requirements.txt /app/server/requirements.txt
 RUN pip3 install --no-cache-dir --break-system-packages -r /app/server/requirements.txt
 
+COPY VERSION /app/VERSION
 COPY server /app/server
 COPY web /app/web
 COPY maps/france-light.pmtiles /app/maps/france-light.pmtiles

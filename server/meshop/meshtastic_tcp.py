@@ -24,6 +24,7 @@ from meshop.node_admin import (
     build_network,
     build_owner,
     build_position,
+    channel_public,
     config_section,
     module_section,
     parse_channel,
@@ -45,6 +46,8 @@ from meshop.protobuf_wire import (
     encode_bool,
     encode_bytes,
     encode_fixed32,
+    encode_sfixed32,
+    encode_string,
     encode_uint,
     first,
 )
@@ -55,6 +58,8 @@ BROADCAST = 0xFFFFFFFF
 TEXT_MESSAGE_APP = 1
 POSITION_APP = 3
 NODEINFO_APP = 4
+WAYPOINT_APP = 8
+WAYPOINT_ICON = 0x26A0
 
 EventHandler = Callable[[str, dict[str, Any]], None]
 
@@ -80,6 +85,7 @@ class MeshtasticGateway:
         self._heartbeat_nonce = 2
         self._send_lock = threading.Lock()
         self._radio = self._empty_radio()
+        self.radio_channel_name = "MeshOP-sign"
 
     def snapshot(self) -> dict[str, Any]:
         with self._lock:
@@ -104,8 +110,29 @@ class MeshtasticGateway:
             "lora_raw": b"",
             "mqtt_raw": b"",
             "channel": {},
+            "channels": {},
             "session_passkey": b"",
         }
+
+    def set_radio_channel_name(self, name: str) -> None:
+        self.radio_channel_name = (name or "").strip() or "MeshOP-sign"
+
+    def channels(self) -> list[dict[str, Any]]:
+        with self._lock:
+            items = [channel_public(channel) for channel in (self._radio.get("channels") or {}).values()]
+        items.sort(key=lambda item: item["index"])
+        return items
+
+    def radio_channel_index(self) -> int:
+        wanted = (self.radio_channel_name or "MeshOP-sign").strip()
+        channels = [channel for channel in self.channels() if channel.get("enabled")]
+        for channel in channels:
+            if channel.get("name") == wanted:
+                return int(channel["index"])
+        for channel in channels:
+            if (channel.get("name") or "").lower() == wanted.lower():
+                return int(channel["index"])
+        raise ValueError(f"Le canal {wanted} n'est pas présent sur le M7.")
 
     def settings(self) -> dict[str, Any]:
         with self._lock:
@@ -114,17 +141,30 @@ class MeshtasticGateway:
             radio = self._radio
             channel = dict(radio.get("channel") or {})
             channel.pop("settings_raw", None)
-            return {
-                "node_id": node_id_from_num(self.my_node_num) if self.my_node_num is not None else None,
-                "firmware": self.firmware,
-                "owner": dict(radio.get("owner") or {}),
-                "device": parse_device(radio["device_raw"]) if radio.get("device_raw") else {},
-                "position": parse_position(radio["position_raw"]) if radio.get("position_raw") else {},
-                "network": parse_network(radio["network_raw"]) if radio.get("network_raw") else {},
-                "lora": parse_lora(radio["lora_raw"]) if radio.get("lora_raw") else {},
-                "channel": channel,
-                "mqtt": parse_mqtt(radio["mqtt_raw"]) if radio.get("mqtt_raw") else {},
-            }
+            channel.pop("psk_base64", None)
+            channels = [channel_public(item) for item in (radio.get("channels") or {}).values()]
+        channels.sort(key=lambda item: item["index"])
+        try:
+            radio_index = self.radio_channel_index()
+            radio_error = ""
+        except ValueError as exc:
+            radio_index = None
+            radio_error = str(exc)
+        return {
+            "node_id": node_id_from_num(self.my_node_num) if self.my_node_num is not None else None,
+            "firmware": self.firmware,
+            "owner": dict(radio.get("owner") or {}),
+            "device": parse_device(radio["device_raw"]) if radio.get("device_raw") else {},
+            "position": parse_position(radio["position_raw"]) if radio.get("position_raw") else {},
+            "network": parse_network(radio["network_raw"]) if radio.get("network_raw") else {},
+            "lora": parse_lora(radio["lora_raw"]) if radio.get("lora_raw") else {},
+            "channel": channel,
+            "channels": channels,
+            "radio_channel_name": self.radio_channel_name,
+            "radio_channel_index": radio_index,
+            "radio_channel_error": radio_error,
+            "mqtt": parse_mqtt(radio["mqtt_raw"]) if radio.get("mqtt_raw") else {},
+        }
 
     def apply_settings(self, payload: dict[str, Any]) -> dict[str, Any]:
         if self.state != "connected" or self.my_node_num is None:
@@ -138,6 +178,7 @@ class MeshtasticGateway:
                 "lora_raw": self._radio.get("lora_raw") or b"",
                 "mqtt_raw": self._radio.get("mqtt_raw") or b"",
                 "channel": dict(self._radio.get("channel") or {}),
+                "channels": dict(self._radio.get("channels") or {}),
                 "session_passkey": self._radio.get("session_passkey") or b"",
             }
         passkey = radio["session_passkey"] or None
@@ -197,7 +238,7 @@ class MeshtasticGateway:
             thread.join(timeout=2)
         self._sock = None
 
-    def send_text(self, text: str) -> None:
+    def send_text(self, text: str, channel: int | None = None) -> None:
         text = text.strip()
         if not text:
             raise ValueError("Le message est vide.")
@@ -205,10 +246,57 @@ class MeshtasticGateway:
             raise ValueError("Le message dépasse 200 octets.")
         if self.state != "connected":
             raise ValueError("La passerelle M7 n'est pas connectée.")
+        self._broadcast(TEXT_MESSAGE_APP, text.encode("utf-8"), channel=0 if channel is None else channel)
+
+    def send_waypoint(
+        self,
+        waypoint_id: int,
+        latitude: float,
+        longitude: float,
+        name: str,
+        description: str,
+        expire: int = 0,
+        icon: int = WAYPOINT_ICON,
+    ) -> None:
+        if self.state != "connected":
+            raise ValueError("La passerelle M7 n'est pas connectée.")
+        waypoint_id = int(waypoint_id) & 0xFFFFFFFF
+        if waypoint_id == 0:
+            raise ValueError("L'identifiant du waypoint est invalide.")
+        name = (name or "").strip()[:30]
+        description = (description or "").strip()[:100]
+        if not name and int(expire) != 1:
+            raise ValueError("Le waypoint demande un nom.")
+        # locked_to à 0 : certains clients ignorent toute mise à jour d’un
+        # waypoint verrouillé, y compris expire=1, et garderaient le point.
+        payload = (
+            encode_uint(1, waypoint_id)
+            + encode_sfixed32(2, int(round(float(latitude) * 1e7)))
+            + encode_sfixed32(3, int(round(float(longitude) * 1e7)))
+            + encode_uint(4, int(expire) & 0xFFFFFFFF)
+            + encode_uint(5, 0)
+            + encode_string(6, name)
+            + encode_string(7, description)
+            + encode_fixed32(8, int(icon) & 0xFFFFFFFF)
+        )
+        self._broadcast(WAYPOINT_APP, payload, channel=self.radio_channel_index())
+
+    def send_position(self, latitude: float, longitude: float, channel: int | None = None) -> None:
+        if self.state != "connected":
+            raise ValueError("La passerelle M7 n'est pas connectée.")
+        payload = (
+            encode_sfixed32(1, int(round(float(latitude) * 1e7)))
+            + encode_sfixed32(2, int(round(float(longitude) * 1e7)))
+        )
+        target = self.radio_channel_index() if channel is None else int(channel)
+        self._broadcast(POSITION_APP, payload, channel=target)
+
+    def _broadcast(self, port: int, payload: bytes, channel: int = 0) -> None:
         self._packet_id = (self._packet_id + 1) & 0xFFFFFFFF or 1
-        data = encode_uint(1, TEXT_MESSAGE_APP) + encode_bytes(2, text.encode("utf-8"))
+        data = encode_uint(1, port) + encode_bytes(2, payload)
         packet = (
             encode_fixed32(2, BROADCAST)
+            + encode_uint(3, int(channel) & 0xFFFFFFFF)
             + encode_bytes(4, data)
             + encode_fixed32(6, self._packet_id)
             + encode_bool(10, True)
@@ -291,10 +379,7 @@ class MeshtasticGateway:
                 with self._lock:
                     self._radio["mqtt_raw"] = raw
         if 10 in fields:
-            channel = parse_channel(first(fields, 10))
-            if channel.get("role") == 1 or channel.get("index") == 0:
-                with self._lock:
-                    self._radio["channel"] = channel
+            self._remember_channel(parse_channel(first(fields, 10)))
         if 4 in fields:
             self._handle_node_info(first(fields, 4))
         if 2 in fields:
@@ -314,6 +399,7 @@ class MeshtasticGateway:
             self.on_event("gateway", self.snapshot())
             try:
                 self._send_admin(admin_message(3, flag=True))
+                self._request_channels()
             except Exception:
                 pass
             return 3
@@ -390,7 +476,13 @@ class MeshtasticGateway:
             key = admin_session_passkey(body)
             if key:
                 with self._lock:
+                    known = bool(self._radio.get("session_passkey"))
                     self._radio["session_passkey"] = key
+                if not known:
+                    try:
+                        self._request_channels()
+                    except Exception:
+                        pass
             admin = decode_fields(body)
             if 4 in admin:
                 with self._lock:
@@ -402,10 +494,7 @@ class MeshtasticGateway:
                     with self._lock:
                         self._radio[f"{name}_raw"] = raw
             if 2 in admin:
-                channel = parse_channel(first(admin, 2))
-                if channel.get("role") == 1 or channel.get("index") == 0:
-                    with self._lock:
-                        self._radio["channel"] = channel
+                self._remember_channel(parse_channel(first(admin, 2)))
             if 8 in admin:
                 section = module_section(first(admin, 8))
                 if section:
@@ -423,6 +512,41 @@ class MeshtasticGateway:
                     "created_at": heard,
                 },
             )
+        elif port == WAYPOINT_APP and isinstance(body, (bytes, bytearray)):
+            waypoint = decode_fields(body)
+            lat_i = as_sfixed32(first(waypoint, 2))
+            lon_i = as_sfixed32(first(waypoint, 3))
+            self.on_event(
+                "waypoint",
+                {
+                    "from_id": sender,
+                    "waypoint_id": as_int(first(waypoint, 1), 0) or 0,
+                    "latitude": None if lat_i is None else lat_i / 1e7,
+                    "longitude": None if lon_i is None else lon_i / 1e7,
+                    "expire": as_int(first(waypoint, 4), 0) or 0,
+                    "name": as_text(first(waypoint, 6)) or "",
+                    "description": as_text(first(waypoint, 7)) or "",
+                    "created_at": heard,
+                },
+            )
+
+    def _remember_channel(self, channel: dict[str, Any]) -> None:
+        index = int(channel.get("index") or 0)
+        with self._lock:
+            channels = dict(self._radio.get("channels") or {})
+            channels[index] = channel
+            self._radio["channels"] = channels
+            if channel.get("role") == 1 or index == 0:
+                self._radio["channel"] = channel
+
+    def _request_channels(self) -> None:
+        with self._lock:
+            passkey = self._radio.get("session_passkey") or None
+        for index in range(8):
+            body = encode_uint(1, index)
+            if passkey:
+                body += encode_bytes(101, passkey)
+            self._send_admin(body)
 
     def _send_heartbeat(self) -> None:
         self._heartbeat_nonce += 1

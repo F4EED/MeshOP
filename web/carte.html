@@ -23,21 +23,33 @@
       </div>
     </header>
 
+    <nav class="toolbar">
+      <div class="scope-toggle" id="scope-toggle" role="group" aria-label="Affichage de la carte">
+        <button type="button" data-scope="teams">Équipes constituées</button>
+        <button type="button" data-scope="all">Tous les nœuds</button>
+      </div>
+    </nav>
+
     <main class="map-panel">
       <div id="map"></div>
+      <div id="cursor-pos" class="cursor-pos" aria-live="polite">Survolez la carte</div>
       <p class="attrib">Fond Protomaps © OpenStreetMap · Contours IGN / Admin Express via france-geojson</p>
     </main>
 
     <footer class="statusbar">
       <span id="map-detail">Carte de situation</span>
       <span>Fenêtre carte, déplaçable sur le second écran</span>
+      <span class="app-version">MeshOP</span>
     </footer>
   </div>
 
   <script src="/vendor/maplibre-gl.js"></script>
   <script src="/vendor/pmtiles.js"></script>
   <script src="/js/cop.js"></script>
+  <script src="/js/geo.js"></script>
   <script src="/js/map-view.js"></script>
+  <script src="/js/signal.js"></script>
+  <script src="/js/team-menu.js"></script>
   <script src="/js/carte.js"></script>
 </body>
 </html>

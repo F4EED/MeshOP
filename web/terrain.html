@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MeshOP — Terminal équipe</title>
+  <link rel="stylesheet" href="/vendor/maplibre-gl.css">
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+  <div class="page-terrain">
+    <header class="banner">
+      <div class="brand">
+        <strong>MeshOP</strong>
+        <span id="operation-label">Terminal équipe</span>
+      </div>
+      <span></span>
+      <time id="clock" class="clock"></time>
+      <div class="lamps">
+        <span id="map-status" class="lamp">Carte</span>
+        <span id="gateway-status" class="lamp">M7</span>
+        <span id="broker-status" class="lamp">Broker</span>
+      </div>
+    </header>
+
+    <nav class="toolbar">
+      <div class="scope-toggle" id="scope-toggle" role="group" aria-label="Affichage de la carte">
+        <button type="button" data-scope="teams">Équipes constituées</button>
+        <button type="button" data-scope="all">Tous les nœuds</button>
+      </div>
+      <a href="/">Poste</a>
+    </nav>
+
+    <main class="terrain-body">
+      <section class="map-panel">
+        <div id="map"></div>
+        <div id="cursor-pos" class="cursor-pos" aria-live="polite">Survolez la carte</div>
+        <p class="attrib">Fond Protomaps © OpenStreetMap · Contours IGN / Admin Express via france-geojson</p>
+      </section>
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Signalements</h2>
+        </div>
+        <div class="panel-body">
+          <p class="help">Un clic droit sur la carte ouvre un signalement. La position lue est celle du clic. Un clic droit sur un waypoint permet de le désactiver.</p>
+          <div id="signal-table"></div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="statusbar">
+      <span id="map-detail">Terminal équipe</span>
+      <span>Même carte et mêmes signalements que le poste</span>
+      <span class="app-version">MeshOP</span>
+    </footer>
+  </div>
+
+  <script src="/vendor/maplibre-gl.js"></script>
+  <script src="/vendor/pmtiles.js"></script>
+  <script src="/js/cop.js"></script>
+  <script src="/js/geo.js"></script>
+  <script src="/js/map-view.js"></script>
+  <script src="/js/signal.js"></script>
+  <script src="/js/team-menu.js"></script>
+  <script src="/js/terrain.js"></script>
+</body>
+</html>

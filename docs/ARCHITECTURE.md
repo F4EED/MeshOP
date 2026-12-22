@@ -1,6 +1,6 @@
 # Architecture
 
-Ce document décrit l’architecture de la première version locale.
+Ce document décrit l’architecture de la version locale 0.2.0. Le numéro de version est le fichier `VERSION` à la racine du dépôt.
 
 ## Vue d’ensemble
 
@@ -8,7 +8,7 @@ MeshOP sépare trois couches.
 
 1. **Adaptateurs radio.** Ils lisent Meshtastic, puis MeshCore, puis APRS en réception. Chaque source produit les mêmes objets : position, message, état de nœud.
 2. **Modèle opérationnel.** Équipes, moyens, statuts, points d’intérêt, interventions, main courante, fraîcheur.
-3. **Interfaces.** Le poste PC dans le navigateur. Plus tard, une vue terrain simple sur téléphone.
+3. **Interfaces.** Le poste PC dans le navigateur, à `http://meshop.local`, et le terminal équipe sur le réseau local, à `/terrain`.
 
 Le chef de dispositif voit des équipes et des événements. Il n’a pas à connaître le protocole radio.
 
@@ -54,13 +54,15 @@ L’USB reste possible plus tard. Sous Windows, Docker Desktop passe par WSL2, e
 
 Le broker public Meshtastic n’est pas utilisé pour un dispositif. Le canal et la clé appartiennent à l’organisation qui déploie. Le M7 ne doit pas rester sur un canal public pendant l’événement.
 
+La page de paramétrage lit les canaux du M7 et n’en publie pas les clés. MeshOP envoie les waypoints et le texte de position sur le canal choisi, `MeshOP-sign` par défaut. Ce nom est enregistré sur le poste. Il ne modifie pas la configuration radio du nœud. Si le canal manque, l’envoi est refusé.
+
 ## Cartes
 
 Le serveur local doit honorer les requêtes `Range`. Une archive PMTiles se lit par morceaux. Sans ce support, le fond reste vide.
 
 Trois niveaux de fond sont prévus :
 
-- fond France léger, livré avec l’image, utilisable hors ligne dès le premier démarrage ;
+- fond France léger, livré avec l’image, utilisable hors ligne dès le premier démarrage, et conservé sous une archive détaillée pour que la carte ne redevienne pas grise hors de cette archive ;
 - zone détaillée, extraite avant le départ lorsque Internet est disponible ;
 - pack France complet, téléchargement optionnel pour une structure qui a le disque.
 
@@ -71,9 +73,10 @@ Le détail est dans [CARTOGRAPHIE.md](CARTOGRAPHIE.md).
 La première version conserve :
 
 - la configuration du dispositif ;
-- les équipes et leurs statuts ;
+- les équipes constituées, les balises affectées à chacune, leur statut et, lorsqu’elle a été lue sur la carte, la position géographique de l’équipe ;
 - les positions reçues, avec leur source et leur heure ;
 - les messages courts et les accusés ;
+- les signalements, avec famille, type, gravité, indicatif et position géographique ; un signalement désactivé reste en base, disparaît des cartes, et sa suppression est envoyée sur le canal MeshOP ; **Envoyer tous les waypoints** renvoie les waypoints actifs et les suppressions des signalements désactivés sur ce canal ;
 - la main courante.
 
 Elle ne conserve pas de dossier médical. Les règles de durée et d’accès sont dans [DONNEES-PERSONNELLES.md](DONNEES-PERSONNELLES.md).

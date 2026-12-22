@@ -2,6 +2,7 @@ services:
   meshop:
     build: .
     ports:
+      - "80:8080"
       - "8765:8080"
       - "1884:1883"
     volumes:

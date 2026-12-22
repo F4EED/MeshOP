@@ -22,6 +22,7 @@ N’ajoutez pas de code copié depuis un dépôt sous GPL, AGPL ou une autre lic
 - Gardez les noms de protocoles, de fichiers et de commandes tels quels.
 - Distinguez ce qui est décidé, ce qui est prévu, et ce qui est encore ouvert.
 - Une procédure destinée au terrain doit pouvoir être suivie par une personne formée en une heure.
+- Un changement de comportement, d’installation ou d’emploi met à jour les fichiers `.md` concernés, dont le `README.md` et le `CHANGELOG.md`.
 
 ## Code, lorsque le développement aura commencé
 

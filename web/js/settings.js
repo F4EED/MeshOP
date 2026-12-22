@@ -1,6 +1,7 @@
 const statusEl = document.getElementById("settings-status");
 const detailEl = document.getElementById("settings-detail");
 let current = null;
+let channelReads = 0;
 
 function checked(id) {
   return document.getElementById(id).checked;
@@ -63,14 +64,101 @@ function fill(settings) {
   document.getElementById("mqtt-proxy").checked = Boolean(mqtt.proxy_to_client_enabled);
   document.getElementById("ok-to-mqtt").checked = Boolean(lora.config_ok_to_mqtt);
   document.getElementById("ignore-mqtt").checked = Boolean(lora.ignore_mqtt);
+  fillChannels(settings);
   statusEl.textContent = `${settings.node_id || "nœud"} · ${settings.firmware || "firmware inconnu"}`;
+}
+
+function channelLabel(channel) {
+  const name = channel.name || (channel.role === 1 ? "canal principal" : "sans nom");
+  return `${channel.index} · ${name} · ${channel.role_label || ""}`;
+}
+
+function fillChannels(settings) {
+  const channels = settings.channels || [];
+  const rows = document.getElementById("channel-rows");
+  const select = document.getElementById("radio-channel");
+  const errorEl = document.getElementById("radio-channel-error");
+  const wanted = settings.radio_channel_name || "MeshOP-sign";
+  rows.replaceChildren();
+  if (!channels.length) {
+    const row = document.createElement("tr");
+    const cell = document.createElement("td");
+    cell.colSpan = 5;
+    cell.textContent = "Aucun canal lu pour l’instant.";
+    row.append(cell);
+    rows.append(row);
+  }
+  for (const channel of channels) {
+    const row = document.createElement("tr");
+    if (channel.enabled && (channel.name || "") === wanted) row.className = "is-meshop";
+    const values = [
+      String(channel.index),
+      channel.name || (channel.role === 1 ? "canal principal" : "sans nom"),
+      channel.role_label || "",
+      channel.psk_set ? "définie" : "absente",
+      [channel.uplink_enabled ? "remontée" : "", channel.downlink_enabled ? "descente" : ""].filter(Boolean).join(", ") || "non",
+    ];
+    for (const value of values) {
+      const cell = document.createElement("td");
+      cell.textContent = value;
+      row.append(cell);
+    }
+    rows.append(row);
+  }
+  const previous = select.value;
+  select.replaceChildren();
+  const enabled = channels.filter((channel) => channel.enabled);
+  let matched = false;
+  for (const channel of enabled) {
+    const option = document.createElement("option");
+    option.value = channel.name || "";
+    option.textContent = channelLabel(channel);
+    option.disabled = !channel.name;
+    if (channel.name === wanted || (!matched && channel.name && channel.name.toLowerCase() === wanted.toLowerCase())) {
+      option.selected = true;
+      matched = true;
+    }
+    select.append(option);
+  }
+  if (!matched) {
+    const option = document.createElement("option");
+    option.value = wanted;
+    option.textContent = `${wanted} · absent du M7`;
+    option.selected = true;
+    select.prepend(option);
+  } else if (previous && [...select.options].some((option) => option.value === previous) && previous !== wanted) {
+    select.value = previous;
+  }
+  errorEl.textContent = settings.radio_channel_error || "";
 }
 
 async function load() {
   try {
-    fill(await api("/api/node-settings"));
+    const settings = await api("/api/node-settings");
+    fill(settings);
+    if ((settings.channels || []).length < 8 && channelReads < 6) {
+      channelReads += 1;
+      setTimeout(load, 700);
+    }
   } catch (error) {
     statusEl.textContent = error.message;
+  }
+}
+
+async function saveRadioChannel() {
+  const name = value("radio-channel").trim() || "MeshOP-sign";
+  detailEl.textContent = "Enregistrement du canal MeshOP…";
+  try {
+    const result = await api("/api/node-settings", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ radio_channel_name: name }),
+    });
+    detailEl.textContent = result.detail;
+    channelReads = 0;
+    await load();
+  } catch (error) {
+    detailEl.textContent = error.message;
   }
 }
 
@@ -129,6 +217,7 @@ document.getElementById("settings-form").addEventListener("submit", async (event
           tls_enabled: checked("mqtt-tls"),
           proxy_to_client_enabled: checked("mqtt-proxy"),
         },
+        radio_channel_name: value("radio-channel").trim() || "MeshOP-sign",
       }),
     });
     detailEl.textContent = result.detail;
@@ -137,7 +226,10 @@ document.getElementById("settings-form").addEventListener("submit", async (event
   }
 });
 
+document.getElementById("save-radio-channel").addEventListener("click", saveRadioChannel);
+
 if (window.MeshOP) {
   MeshOP.startClock(document.getElementById("clock"));
+  api("/api/status").then((status) => MeshOP.paintStatus(status)).catch(() => {});
 }
 load();

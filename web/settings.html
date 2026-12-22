@@ -77,6 +77,30 @@
           <label class="check"><input id="use-preset" type="checkbox"> Utiliser le préréglage</label>
         </section>
 
+        <section class="channels-section">
+          <h2>Canaux du M7</h2>
+          <p class="help">Tous les canaux lus sur le nœud. Les clés ne sont pas affichées.</p>
+          <table class="channel-list">
+            <thead>
+              <tr>
+                <th>Index</th>
+                <th>Nom</th>
+                <th>Rôle</th>
+                <th>Clé</th>
+                <th>MQTT</th>
+              </tr>
+            </thead>
+            <tbody id="channel-rows">
+              <tr><td colspan="5">Lecture des canaux…</td></tr>
+            </tbody>
+          </table>
+          <label>Canal MeshOP pour les waypoints et les positions
+            <select id="radio-channel"></select>
+          </label>
+          <p id="radio-channel-error" class="help"></p>
+          <button class="primary" type="button" id="save-radio-channel">Enregistrer le canal MeshOP</button>
+        </section>
+
         <section>
           <h2>Canal principal</h2>
           <label>Nom
@@ -140,8 +164,9 @@
     </main>
 
     <footer class="statusbar">
-      <span>Les changements peuvent faire redémarrer le nœud</span>
+      <span>Le canal MeshOP s’enregistre sans redémarrer le nœud. Les autres changements peuvent le redémarrer</span>
       <span>Un seul client TCP à la fois</span>
+      <span class="app-version">MeshOP</span>
     </footer>
   </div>
 

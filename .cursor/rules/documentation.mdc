@@ -1,0 +1,22 @@
+---
+description: Créer et mettre à jour les fichiers Markdown nécessaires à chaque changement
+alwaysApply: true
+---
+
+# Documentation Markdown
+
+Sur ce projet, et selon la même règle sur les autres projets, un changement de comportement, d’installation, d’emploi ou d’architecture n’est pas terminé tant que les fichiers `.md` concernés ne sont pas créés ou mis à jour.
+
+## À faire
+
+- Mettre à jour le `README.md` si l’état du logiciel, le démarrage ou l’usage visible change.
+- Mettre à jour `CHANGELOG.md` pour tout changement livré.
+- Mettre à jour le document métier concerné : emploi, installation, architecture, feuille de route, sécurité, données, ports.
+- Créer un `.md` seulement s’il manque un document nécessaire à l’usage, à l’installation ou à la maintenance.
+- Écrire en français, de façon directe, en distinguant ce qui est disponible, prévu, ou encore ouvert.
+- Ne jamais écrire de mot de passe, de clé ou d’autre secret réel dans un `.md` destiné au dépôt.
+
+## À éviter
+
+- Laisser la documentation décrire une fonction qui n’existe plus, ou omettre une fonction déjà livrée.
+- Ajouter un fichier Markdown vide, redondant, ou sans lecteur identifié.

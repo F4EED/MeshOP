@@ -1,4 +1,4 @@
-"""Persistance locale : configuration, nœuds, messages et main courante."""
+"""Persistance locale : configuration, nœuds, messages, signalements et main courante."""
 
 from __future__ import annotations
 
@@ -45,6 +45,7 @@ class Store:
             "gateway_model": "Elecrow ThinkNode M7",
             "gateway_host": "",
             "gateway_port": 4403,
+            "radio_channel_name": "MeshOP-sign",
         }
 
     def read_config(self) -> dict[str, Any]:
@@ -60,6 +61,7 @@ class Store:
         merged["gateway_port"] = int(merged.get("gateway_port") or 4403)
         merged["gateway_host"] = str(merged.get("gateway_host") or "").strip()
         merged["operation_name"] = str(merged.get("operation_name") or "Dispositif").strip() or "Dispositif"
+        merged["radio_channel_name"] = str(merged.get("radio_channel_name") or "MeshOP-sign").strip() or "MeshOP-sign"
         with self._lock:
             self.config_path.write_text(json.dumps(merged, ensure_ascii=False, indent=2), encoding="utf-8")
         return merged
@@ -101,8 +103,82 @@ class Store:
                     to_id TEXT,
                     text TEXT NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS teams (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    name TEXT NOT NULL UNIQUE,
+                    node_id TEXT UNIQUE,
+                    status TEXT NOT NULL,
+                    created_at TEXT NOT NULL,
+                    updated_at TEXT NOT NULL
+                );
                 """
             )
+            self._migrate_team_nodes(conn)
+            self._migrate_team_position(conn)
+            self._migrate_signalements(conn)
+
+    def _migrate_team_nodes(self, conn: sqlite3.Connection) -> None:
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS team_nodes (
+                team_id INTEGER NOT NULL,
+                node_id TEXT NOT NULL UNIQUE,
+                PRIMARY KEY (team_id, node_id)
+            )
+            """
+        )
+        columns = {row[1] for row in conn.execute("PRAGMA table_info(teams)")}
+        if "node_id" in columns:
+            conn.execute(
+                """
+                INSERT OR IGNORE INTO team_nodes (team_id, node_id)
+                SELECT id, node_id FROM teams
+                WHERE node_id IS NOT NULL AND TRIM(node_id) != ''
+                """
+            )
+            conn.execute("UPDATE teams SET node_id = NULL WHERE node_id IS NOT NULL")
+
+    def _migrate_team_position(self, conn: sqlite3.Connection) -> None:
+        columns = {row[1] for row in conn.execute("PRAGMA table_info(teams)")}
+        if "latitude" not in columns:
+            conn.execute("ALTER TABLE teams ADD COLUMN latitude REAL")
+        if "longitude" not in columns:
+            conn.execute("ALTER TABLE teams ADD COLUMN longitude REAL")
+
+    def _migrate_signalements(self, conn: sqlite3.Connection) -> None:
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS signalements (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                created_at TEXT NOT NULL,
+                family TEXT NOT NULL,
+                type TEXT NOT NULL,
+                gravity INTEGER NOT NULL,
+                callsign TEXT NOT NULL,
+                latitude REAL NOT NULL,
+                longitude REAL NOT NULL,
+                from_id TEXT,
+                radio_id INTEGER,
+                radio_text TEXT,
+                direction TEXT NOT NULL,
+                radio_state TEXT NOT NULL,
+                origin TEXT NOT NULL
+            )
+            """
+        )
+        columns = {row[1] for row in conn.execute("PRAGMA table_info(signalements)")}
+        if "waypoint_state" not in columns:
+            conn.execute("ALTER TABLE signalements ADD COLUMN waypoint_state TEXT NOT NULL DEFAULT 'pending'")
+        if "active" not in columns:
+            conn.execute("ALTER TABLE signalements ADD COLUMN active INTEGER NOT NULL DEFAULT 1")
+        if "disabled_at" not in columns:
+            conn.execute("ALTER TABLE signalements ADD COLUMN disabled_at TEXT")
+        if "disable_reason" not in columns:
+            conn.execute("ALTER TABLE signalements ADD COLUMN disable_reason TEXT")
+        if "clear_state" not in columns:
+            conn.execute("ALTER TABLE signalements ADD COLUMN clear_state TEXT NOT NULL DEFAULT ''")
+
+    TEAM_STATUSES = ("disponible", "en route", "sur zone", "besoin d'aide", "intervention")
 
     def add_journal(self, message: str, kind: str = "note") -> dict[str, Any]:
         created = utc_now()
@@ -171,13 +247,190 @@ class Store:
         with self._connect() as conn:
             rows = conn.execute(
                 """
-                SELECT node_id, node_num, short_name, long_name, latitude, longitude,
-                       altitude, snr, hops, last_heard, updated_at, source
+                SELECT nodes.node_id, nodes.node_num, nodes.short_name, nodes.long_name,
+                       nodes.latitude, nodes.longitude, nodes.altitude, nodes.snr, nodes.hops,
+                       nodes.last_heard, nodes.updated_at, nodes.source,
+                       teams.id AS team_id, teams.name AS team_name, teams.status AS team_status,
+                       (SELECT COUNT(*) FROM team_nodes AS members WHERE members.team_id = teams.id) AS team_size
                 FROM nodes
-                ORDER BY COALESCE(short_name, long_name, node_id)
+                LEFT JOIN team_nodes ON team_nodes.node_id = nodes.node_id
+                LEFT JOIN teams ON teams.id = team_nodes.team_id
+                ORDER BY COALESCE(teams.name, nodes.short_name, nodes.long_name, nodes.node_id)
                 """
             ).fetchall()
         return [dict(row) for row in rows]
+
+    def list_teams(self) -> list[dict[str, Any]]:
+        with self._connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT id, name, status, latitude, longitude, created_at, updated_at
+                FROM teams
+                ORDER BY name
+                """
+            ).fetchall()
+            members = conn.execute(
+                """
+                SELECT team_nodes.team_id, team_nodes.node_id,
+                       nodes.short_name, nodes.long_name, nodes.latitude, nodes.longitude,
+                       nodes.last_heard
+                FROM team_nodes
+                LEFT JOIN nodes ON nodes.node_id = team_nodes.node_id
+                ORDER BY COALESCE(nodes.short_name, nodes.long_name, team_nodes.node_id)
+                """
+            ).fetchall()
+        grouped: dict[int, list[dict[str, Any]]] = {}
+        for member in members:
+            grouped.setdefault(int(member["team_id"]), []).append(
+                {
+                    "node_id": member["node_id"],
+                    "short_name": member["short_name"],
+                    "long_name": member["long_name"],
+                    "latitude": member["latitude"],
+                    "longitude": member["longitude"],
+                    "last_heard": member["last_heard"],
+                }
+            )
+        teams = []
+        for row in rows:
+            team = dict(row)
+            nodes = grouped.get(int(team["id"]), [])
+            heard = [node["last_heard"] for node in nodes if node.get("last_heard")]
+            team["nodes"] = nodes
+            team["node_ids"] = [node["node_id"] for node in nodes]
+            team["last_heard"] = max(heard) if heard else None
+            teams.append(team)
+        return teams
+
+    @staticmethod
+    def _node_ids(node_ids: list[str] | None) -> list[str]:
+        cleaned: list[str] = []
+        for item in node_ids or []:
+            value = str(item or "").strip()
+            if value and value not in cleaned:
+                cleaned.append(value)
+        return cleaned
+
+    def _assert_nodes_free(self, conn: sqlite3.Connection, node_ids: list[str], team_id: int | None) -> None:
+        for node_id in node_ids:
+            known = conn.execute("SELECT node_id FROM nodes WHERE node_id = ?", (node_id,)).fetchone()
+            if not known:
+                raise ValueError("Nœud inconnu")
+            taken = conn.execute(
+                """
+                SELECT teams.name
+                FROM team_nodes
+                JOIN teams ON teams.id = team_nodes.team_id
+                WHERE team_nodes.node_id = ? AND team_nodes.team_id != ?
+                """,
+                (node_id, team_id or 0),
+            ).fetchone()
+            if taken:
+                raise ValueError(f"Ce nœud est déjà affecté à {taken['name']}")
+
+    def _replace_team_nodes(self, conn: sqlite3.Connection, team_id: int, node_ids: list[str]) -> None:
+        conn.execute("DELETE FROM team_nodes WHERE team_id = ?", (team_id,))
+        for node_id in node_ids:
+            conn.execute(
+                "INSERT INTO team_nodes (team_id, node_id) VALUES (?, ?)",
+                (team_id, node_id),
+            )
+
+    @staticmethod
+    def _team_position(latitude: float | None, longitude: float | None) -> tuple[float | None, float | None]:
+        if latitude is None and longitude is None:
+            return None, None
+        if latitude is None or longitude is None:
+            raise ValueError("La position de l'équipe demande une latitude et une longitude")
+        lat = float(latitude)
+        lon = float(longitude)
+        if lat < -90 or lat > 90 or lon < -180 or lon > 180:
+            raise ValueError("Position d'équipe hors limites")
+        return lat, lon
+
+    def save_team(
+        self,
+        name: str,
+        status: str,
+        node_ids: list[str] | None,
+        team_id: int | None = None,
+        latitude: float | None = None,
+        longitude: float | None = None,
+    ) -> dict[str, Any]:
+        name = name.strip()
+        status = status.strip()
+        chosen = None if node_ids is None else self._node_ids(node_ids)
+        lat, lon = self._team_position(latitude, longitude)
+        if not name:
+            raise ValueError("Le nom de l'équipe est requis")
+        if status not in self.TEAM_STATUSES:
+            raise ValueError("Statut d'équipe inconnu")
+        now = utc_now()
+        with self._lock, self._connect() as conn:
+            if chosen is not None:
+                self._assert_nodes_free(conn, chosen, team_id)
+            try:
+                if team_id is None:
+                    cursor = conn.execute(
+                        """
+                        INSERT INTO teams (name, status, latitude, longitude, created_at, updated_at)
+                        VALUES (?, ?, ?, ?, ?, ?)
+                        """,
+                        (name, status, lat, lon, now, now),
+                    )
+                    team_id = int(cursor.lastrowid)
+                    self._replace_team_nodes(conn, team_id, chosen or [])
+                else:
+                    cursor = conn.execute(
+                        """
+                        UPDATE teams
+                        SET name = ?, status = ?, updated_at = ?
+                        WHERE id = ?
+                        """,
+                        (name, status, now, team_id),
+                    )
+                    if cursor.rowcount == 0:
+                        raise ValueError("Équipe introuvable")
+                    if chosen is not None:
+                        self._replace_team_nodes(conn, team_id, chosen)
+            except sqlite3.IntegrityError as exc:
+                raise ValueError("Une équipe porte déjà ce nom") from exc
+        return next(team for team in self.list_teams() if team["id"] == team_id)
+
+    def add_team_node(self, team_id: int, node_id: str) -> dict[str, Any]:
+        node_id = (node_id or "").strip()
+        if not node_id:
+            raise ValueError("Nœud inconnu")
+        with self._lock, self._connect() as conn:
+            team = conn.execute("SELECT id FROM teams WHERE id = ?", (team_id,)).fetchone()
+            if not team:
+                raise ValueError("Équipe introuvable")
+            self._assert_nodes_free(conn, [node_id], team_id)
+            conn.execute(
+                "INSERT OR IGNORE INTO team_nodes (team_id, node_id) VALUES (?, ?)",
+                (team_id, node_id),
+            )
+            conn.execute("UPDATE teams SET updated_at = ? WHERE id = ?", (utc_now(), team_id))
+        return next(team for team in self.list_teams() if team["id"] == team_id)
+
+    def remove_team_node(self, team_id: int, node_id: str) -> dict[str, Any]:
+        with self._lock, self._connect() as conn:
+            team = conn.execute("SELECT id FROM teams WHERE id = ?", (team_id,)).fetchone()
+            if not team:
+                raise ValueError("Équipe introuvable")
+            conn.execute(
+                "DELETE FROM team_nodes WHERE team_id = ? AND node_id = ?",
+                (team_id, node_id),
+            )
+            conn.execute("UPDATE teams SET updated_at = ? WHERE id = ?", (utc_now(), team_id))
+        return next(team for team in self.list_teams() if team["id"] == team_id)
+
+    def delete_team(self, team_id: int) -> None:
+        with self._lock, self._connect() as conn:
+            conn.execute("DELETE FROM team_nodes WHERE team_id = ?", (team_id,))
+            cursor = conn.execute("DELETE FROM teams WHERE id = ?", (team_id,))
+            if cursor.rowcount == 0:
+                raise ValueError("Équipe introuvable")
 
     def add_message(self, direction: str, text: str, from_id: str | None, to_id: str | None) -> dict[str, Any]:
         created = utc_now()
@@ -198,6 +451,156 @@ class Store:
             "to_id": to_id,
             "text": text,
         }
+
+    def node_fix(self, node_id: str | None) -> tuple[float, float] | None:
+        if not node_id:
+            return None
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT latitude, longitude FROM nodes WHERE node_id = ?",
+                (node_id,),
+            ).fetchone()
+        if not row or row["latitude"] is None or row["longitude"] is None:
+            return None
+        return float(row["latitude"]), float(row["longitude"])
+
+    def add_signalement(
+        self,
+        family: str,
+        type_code: str,
+        gravity: int,
+        callsign: str,
+        latitude: float,
+        longitude: float,
+        from_id: str | None,
+        direction: str,
+        radio_state: str,
+        origin: str,
+        radio_id: int | None = None,
+        radio_text: str | None = None,
+    ) -> dict[str, Any]:
+        created = utc_now()
+        with self._lock, self._connect() as conn:
+            cursor = conn.execute(
+                """
+                INSERT INTO signalements (
+                    created_at, family, type, gravity, callsign, latitude, longitude,
+                    from_id, radio_id, radio_text, direction, radio_state, origin, waypoint_state
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    created,
+                    family,
+                    type_code,
+                    gravity,
+                    callsign,
+                    latitude,
+                    longitude,
+                    from_id,
+                    radio_id,
+                    radio_text,
+                    direction,
+                    radio_state,
+                    origin,
+                    "pending",
+                ),
+            )
+            row_id = cursor.lastrowid
+        return self.get_signalement(int(row_id))
+
+    SIGNALEMENT_COLUMNS = (
+        "id, created_at, family, type, gravity, callsign, latitude, longitude, "
+        "from_id, radio_id, radio_text, direction, radio_state, origin, waypoint_state, "
+        "active, disabled_at, disable_reason, clear_state"
+    )
+
+    def set_signalement_waypoint(self, signalement_id: int, waypoint_state: str) -> dict[str, Any]:
+        with self._lock, self._connect() as conn:
+            conn.execute(
+                "UPDATE signalements SET waypoint_state = ? WHERE id = ?",
+                (waypoint_state, signalement_id),
+            )
+        return self.get_signalement(signalement_id)
+
+    def set_signalement_radio(self, signalement_id: int, radio_text: str, radio_state: str, radio_id: int | None = None) -> dict[str, Any]:
+        with self._lock, self._connect() as conn:
+            conn.execute(
+                """
+                UPDATE signalements
+                SET radio_text = ?, radio_state = ?, radio_id = COALESCE(?, radio_id)
+                WHERE id = ?
+                """,
+                (radio_text, radio_state, radio_id, signalement_id),
+            )
+        return self.get_signalement(signalement_id)
+
+    def get_signalement(self, signalement_id: int) -> dict[str, Any]:
+        with self._connect() as conn:
+            row = conn.execute(
+                f"""
+                SELECT {self.SIGNALEMENT_COLUMNS}
+                FROM signalements
+                WHERE id = ?
+                """,
+                (signalement_id,),
+            ).fetchone()
+        if not row:
+            raise ValueError("Signalement introuvable")
+        return dict(row)
+
+    def find_signalement_by_radio(self, radio_text: str) -> dict[str, Any] | None:
+        text = (radio_text or "").strip()
+        if not text:
+            return None
+        with self._connect() as conn:
+            row = conn.execute(
+                f"""
+                SELECT {self.SIGNALEMENT_COLUMNS}
+                FROM signalements
+                WHERE radio_text = ?
+                ORDER BY id DESC
+                LIMIT 1
+                """,
+                (text,),
+            ).fetchone()
+        return dict(row) if row else None
+
+    def list_signalements(self, limit: int = 200) -> list[dict[str, Any]]:
+        with self._connect() as conn:
+            rows = conn.execute(
+                f"""
+                SELECT {self.SIGNALEMENT_COLUMNS}
+                FROM signalements
+                ORDER BY id DESC
+                LIMIT ?
+                """,
+                (limit,),
+            ).fetchall()
+        return [dict(row) for row in rows]
+
+    def disable_signalement(self, signalement_id: int, reason: str) -> dict[str, Any]:
+        current = self.get_signalement(signalement_id)
+        if not int(current.get("active", 1)):
+            return current
+        disabled_at = utc_now()
+        with self._lock, self._connect() as conn:
+            conn.execute(
+                """
+                UPDATE signalements
+                SET active = 0, disabled_at = ?, disable_reason = ?, clear_state = 'pending'
+                WHERE id = ?
+                """,
+                (disabled_at, reason, signalement_id),
+            )
+        return self.get_signalement(signalement_id)
+
+    def set_signalement_clear(self, signalement_id: int, clear_state: str) -> dict[str, Any]:
+        with self._lock, self._connect() as conn:
+            conn.execute(
+                "UPDATE signalements SET clear_state = ? WHERE id = ?",
+                (clear_state, signalement_id),
+            )
+        return self.get_signalement(signalement_id)
 
     def list_messages(self, limit: int = 100) -> list[dict[str, Any]]:
         with self._connect() as conn:

@@ -31,6 +31,7 @@ def list_maps(data_dir: Path) -> list[dict]:
                 "url": "/maps/bundled/france-light.pmtiles",
                 "bytes": bundled.stat().st_size,
                 "kind": "bundled",
+                "maxzoom": 8,
             }
         )
     for path in sorted(local_maps_dir(data_dir).glob("*.pmtiles")):

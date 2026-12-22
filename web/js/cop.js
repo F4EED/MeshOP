@@ -2,13 +2,19 @@ const MeshOP = (() => {
   const CHANNEL = "meshop-cop";
   const VIEW_KEY = "meshop.mapView";
   const DETACHED_KEY = "meshop.mapDetached";
+  const SCOPE_KEY = "meshop.nodeScope";
+  const HIDDEN_TEAMS_KEY = "meshop.hiddenTeams";
+  const TEAM_STATUSES = ["disponible", "en route", "sur zone", "besoin d'aide", "intervention"];
   const WINDOWS = {
     carte: { url: "/carte", name: "meshop-carte", features: "popup=yes,width=1440,height=900" },
     noeuds: { url: "/fenetre/noeuds", name: "meshop-noeuds", features: "popup=yes,width=720,height=780" },
+    equipes: { url: "/fenetre/equipes", name: "meshop-equipes", features: "popup=yes,width=760,height=780" },
     messages: { url: "/fenetre/messages", name: "meshop-messages", features: "popup=yes,width=560,height=720" },
     journal: { url: "/fenetre/journal", name: "meshop-journal", features: "popup=yes,width=640,height=720" },
     passerelle: { url: "/fenetre/passerelle", name: "meshop-passerelle", features: "popup=yes,width=480,height=640" },
     fonds: { url: "/fenetre/fonds", name: "meshop-fonds", features: "popup=yes,width=480,height=560" },
+    signalements: { url: "/fenetre/signalements", name: "meshop-signalements", features: "popup=yes,width=860,height=720" },
+    terrain: { url: "/terrain", name: "meshop-terrain", features: "popup=yes,width=1280,height=860" },
     settings: { url: "/settings", name: "meshop-settings", features: "popup=yes,width=980,height=820" },
   };
 
@@ -107,6 +113,84 @@ const MeshOP = (() => {
     publish({ type: "map-view", view });
   }
 
+  function nodeScope() {
+    return localStorage.getItem(SCOPE_KEY) === "teams" ? "teams" : "all";
+  }
+
+  function setNodeScope(scope) {
+    localStorage.setItem(SCOPE_KEY, scope === "teams" ? "teams" : "all");
+    publish({ type: "node-scope", scope: nodeScope() });
+  }
+
+  function hiddenTeamIds() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(HIDDEN_TEAMS_KEY) || "[]");
+      return new Set((Array.isArray(raw) ? raw : []).map(Number).filter((id) => Number.isFinite(id)));
+    } catch {
+      return new Set();
+    }
+  }
+
+  function teamShown(teamId) {
+    return !hiddenTeamIds().has(Number(teamId));
+  }
+
+  function setTeamShown(teamId, shown) {
+    const id = Number(teamId);
+    if (!Number.isFinite(id)) return;
+    const hidden = hiddenTeamIds();
+    if (shown) hidden.delete(id);
+    else hidden.add(id);
+    localStorage.setItem(HIDDEN_TEAMS_KEY, JSON.stringify([...hidden]));
+    publish({ type: "team-visibility", teamId: id, shown: Boolean(shown) });
+  }
+
+  function teamVisibilityButton(team) {
+    const shown = teamShown(team.id);
+    const label = shown ? "Affichée" : "Masquée";
+    const title = shown ? "Masquer cette équipe sur la carte" : "Afficher cette équipe sur la carte";
+    return `<button type="button" class="team-visibility${shown ? " active" : ""}" data-team-visibility="${team.id}" aria-pressed="${shown ? "true" : "false"}" title="${title}">${label}</button>`;
+  }
+
+  function bindTeamVisibility(root, onChange) {
+    if (!root || root.dataset.teamVisibilityBound === "1") return;
+    root.dataset.teamVisibilityBound = "1";
+    root.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-team-visibility]");
+      if (!button) return;
+      const id = Number(button.dataset.teamVisibility);
+      setTeamShown(id, !teamShown(id));
+      if (onChange) onChange();
+    });
+  }
+
+  function visibleNodes(nodes) {
+    if (nodeScope() !== "teams") return nodes;
+    return nodes.filter((node) => node.team_id && teamShown(node.team_id));
+  }
+
+  function paintScopeToggle(root) {
+    if (!root) return;
+    const scope = nodeScope();
+    root.querySelectorAll("[data-scope]").forEach((button) => {
+      const active = button.dataset.scope === scope;
+      button.classList.toggle("active", active);
+      button.setAttribute("aria-pressed", active ? "true" : "false");
+    });
+  }
+
+  function bindScopeToggle(root, onChange) {
+    if (!root) return;
+    root.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-scope]");
+      if (!button) return;
+      setNodeScope(button.dataset.scope);
+      paintScopeToggle(root);
+      if (onChange) onChange();
+    });
+    paintScopeToggle(root);
+  }
+
   function mapDetached() {
     return localStorage.getItem(DETACHED_KEY) === "1";
   }
@@ -114,6 +198,101 @@ const MeshOP = (() => {
   function setMapDetached(detached) {
     localStorage.setItem(DETACHED_KEY, detached ? "1" : "0");
     publish({ type: "map-detached", detached });
+  }
+
+  function memberLabel(node) {
+    const shortName = (node.short_name || "").trim();
+    const longName = (node.long_name || "").trim();
+    if (shortName && longName && longName !== shortName) return `${shortName} · ${longName}`;
+    return shortName || longName || node.node_id || "";
+  }
+
+  function teamComposition(team) {
+    const members = team.nodes || [];
+    const lines = members.length
+      ? members.map((node) => `<li>${escapeHtml(memberLabel(node))}</li>`).join("")
+      : "<li>sans balise</li>";
+    return `<strong>${escapeHtml(team.name || "Équipe")}</strong><div>${escapeHtml(team.status || "")}</div><ul>${lines}</ul>`;
+  }
+
+  function bindTeamHover(root, getTeams, getNodes) {
+    if (!root || root.dataset.meshopTeamTip === "1") return;
+    root.dataset.meshopTeamTip = "1";
+    let tip = null;
+    let timer = null;
+    let activeId = null;
+
+    function hide() {
+      if (timer) clearTimeout(timer);
+      timer = null;
+      activeId = null;
+      if (tip) {
+        tip.remove();
+        tip = null;
+      }
+    }
+
+    function resolve(teamId) {
+      const teams = getTeams ? getTeams() : [];
+      const found = teams.find((team) => String(team.id) === String(teamId));
+      if (found) return found;
+      const nodes = (getNodes ? getNodes() : []).filter((node) => String(node.team_id) === String(teamId));
+      if (!nodes.length) return null;
+      return {
+        id: teamId,
+        name: nodes[0].team_name,
+        status: nodes[0].team_status,
+        nodes,
+      };
+    }
+
+    function place(x, y) {
+      if (!tip) return;
+      const rect = tip.getBoundingClientRect();
+      const left = Math.min(Math.max(8, x + 14), window.innerWidth - rect.width - 8);
+      const top = Math.min(Math.max(8, y + 14), window.innerHeight - rect.height - 8);
+      tip.style.left = `${left}px`;
+      tip.style.top = `${top}px`;
+    }
+
+    function show(team, x, y) {
+      hide();
+      activeId = String(team.id);
+      tip = document.createElement("div");
+      tip.className = "team-tip";
+      tip.setAttribute("role", "tooltip");
+      tip.innerHTML = teamComposition(team);
+      document.body.appendChild(tip);
+      place(x, y);
+      timer = setTimeout(hide, 4000);
+    }
+
+    root.addEventListener("mouseover", (event) => {
+      const host = event.target.closest(".marker.team, tr[data-team-id]");
+      if (!host || !root.contains(host)) return;
+      const teamId = host.dataset.teamId;
+      if (!teamId || activeId === String(teamId)) return;
+      const team = resolve(teamId);
+      if (!team) return;
+      show(team, event.clientX, event.clientY);
+    });
+    root.addEventListener("mouseout", (event) => {
+      const host = event.target.closest(".marker.team, tr[data-team-id]");
+      if (!host || !root.contains(host)) return;
+      const next = event.relatedTarget && event.relatedTarget.closest
+        ? event.relatedTarget.closest(".marker.team, tr[data-team-id]")
+        : null;
+      if (next === host) return;
+      if (activeId && String(host.dataset.teamId) === activeId) hide();
+    });
+    root.addEventListener("click", (event) => {
+      const host = event.target.closest(".marker.team, tr[data-team-id]");
+      if (!host || !root.contains(host)) return;
+      const team = resolve(host.dataset.teamId);
+      if (!team) return;
+      show(team, event.clientX, event.clientY);
+    });
+    root.addEventListener("contextmenu", hide);
   }
 
   function watchEvents(onChange) {
@@ -145,6 +324,9 @@ const MeshOP = (() => {
     if (operation) {
       operation.textContent = status.config.operation_name || "Dispositif non nommé";
     }
+    document.querySelectorAll(".app-version").forEach((element) => {
+      element.textContent = status.version ? `MeshOP ${status.version}` : "MeshOP";
+    });
     return status;
   }
 
@@ -162,6 +344,17 @@ const MeshOP = (() => {
     writeMapView,
     mapDetached,
     setMapDetached,
+    nodeScope,
+    setNodeScope,
+    teamShown,
+    setTeamShown,
+    teamVisibilityButton,
+    bindTeamVisibility,
+    bindTeamHover,
+    visibleNodes,
+    paintScopeToggle,
+    bindScopeToggle,
+    teamStatuses: TEAM_STATUSES,
     watchEvents,
     paintStatus,
   };
