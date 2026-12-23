@@ -8,6 +8,7 @@ async function refresh() {
   MapView.setTeams(await MeshOP.api("/api/teams"));
   const signalements = await MeshOP.api("/api/signalements");
   MapView.setSignalements(signalements);
+  MapView.setSites(await MeshOP.api("/api/sites"));
   SignalMenu.renderTable(document.getElementById("signal-table"), signalements);
   const operation = status.config.operation_name ? `Terminal : ${status.config.operation_name}` : "Terminal équipe";
   document.getElementById("map-detail").textContent = `${operation} · ${MapView.basemapDetail()}`;

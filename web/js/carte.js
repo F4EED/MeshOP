@@ -5,6 +5,7 @@ async function refresh() {
   MapView.setNodes(await MeshOP.api("/api/nodes"));
   MapView.setTeams(await MeshOP.api("/api/teams"));
   MapView.setSignalements(await MeshOP.api("/api/signalements"));
+  MapView.setSites(await MeshOP.api("/api/sites"));
   const operation = status.config.operation_name ? `Situation : ${status.config.operation_name}` : "Carte de situation";
   document.getElementById("map-detail").textContent = `${operation} · ${MapView.basemapDetail()}`;
 }

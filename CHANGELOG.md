@@ -3,6 +3,19 @@
 Le format suit l’idée de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 Le numéro de version est celui du fichier `VERSION`. Une version publiée porte l’étiquette Git `v` suivie de ce numéro.
 
+## [Non publié]
+
+### Ajouté
+
+- README : copies d’écran du poste, de la carte, des équipes, des signalements, des messages, des activations, de la main courante, du carnet de log et du terminal équipe.
+- Activations : la fenêtre **Activations** crée un DPS, une activation ou un exercice, l’ouvre au poste, et tient la main courante propre à cette opération. Les faits d’une opération ne se mélangent pas avec ceux d’une autre. Le dispositif déjà en cours reste listé.
+- Main courante : le bouton **Main courante** ouvre la chronologie de l’opération courante. Ce n’est pas le carnet de log.
+- Main courante : chaque message Mesh entrant ou sortant, et chaque signalement entrant, sortant ou désactivé, y est inscrit automatiquement. Un signalement reçu sans position y figure aussi. Les messages déjà stockés, notamment les envois du poste, sont repris s’ils n’y figuraient pas encore.
+
+### Modifié
+
+- La page actuelle de suivi horodaté s’appelle **Carnet de log**. Le bouton, le panneau du poste et la fenêtre détachée portent ce nom. La route `/fenetre/journal` et l’API `/api/journal` restent inchangées.
+
 ## [0.2.0] - 2026-12-22
 
 ### Ajouté

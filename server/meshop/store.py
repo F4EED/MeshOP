@@ -33,7 +33,8 @@ class Store:
         (self.data_dir / "maps").mkdir(exist_ok=True)
         self.db_path = self.data_dir / "meshop.sqlite"
         self.config_path = self.data_dir / "config.json"
-        self._lock = threading.Lock()
+        self._lock = threading.RLock()
+        self.courante = None
         self._init_db()
         if not self.config_path.exists():
             self.write_config(self.default_config())
@@ -67,8 +68,11 @@ class Store:
         return merged
 
     def _connect(self) -> sqlite3.Connection:
-        conn = sqlite3.connect(self.db_path)
+        conn = sqlite3.connect(self.db_path, timeout=5)
         conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA foreign_keys = ON")
+        conn.execute("PRAGMA busy_timeout = 5000")
+        conn.execute("PRAGMA journal_mode = WAL")
         return conn
 
     def _init_db(self) -> None:
@@ -116,6 +120,15 @@ class Store:
             self._migrate_team_nodes(conn)
             self._migrate_team_position(conn)
             self._migrate_signalements(conn)
+            from meshop.courante_schema import apply_migrations
+
+            operation_name = "Dispositif"
+            if self.config_path.exists():
+                try:
+                    operation_name = str(json.loads(self.config_path.read_text(encoding="utf-8")).get("operation_name") or "Dispositif")
+                except (OSError, json.JSONDecodeError, AttributeError):
+                    operation_name = "Dispositif"
+            apply_migrations(conn, operation_name)
 
     def _migrate_team_nodes(self, conn: sqlite3.Connection) -> None:
         conn.execute(
@@ -188,7 +201,10 @@ class Store:
                 (created, kind, message),
             )
             row_id = cursor.lastrowid
-        return {"id": row_id, "created_at": created, "kind": kind, "message": message}
+        saved = {"id": row_id, "created_at": created, "kind": kind, "message": message}
+        if self.courante is not None:
+            self.courante.record_journal(row_id, created, kind, message)
+        return saved
 
     def list_journal(self, limit: int = 200) -> list[dict[str, Any]]:
         with self._connect() as conn:
@@ -428,7 +444,10 @@ class Store:
     def delete_team(self, team_id: int) -> None:
         with self._lock, self._connect() as conn:
             conn.execute("DELETE FROM team_nodes WHERE team_id = ?", (team_id,))
-            cursor = conn.execute("DELETE FROM teams WHERE id = ?", (team_id,))
+            try:
+                cursor = conn.execute("DELETE FROM teams WHERE id = ?", (team_id,))
+            except sqlite3.IntegrityError as exc:
+                raise ValueError("Cette équipe est encore liée à une mission ou une intervention") from exc
             if cursor.rowcount == 0:
                 raise ValueError("Équipe introuvable")
 
@@ -443,7 +462,7 @@ class Store:
                 (created, direction, from_id, to_id, text),
             )
             row_id = cursor.lastrowid
-        return {
+        saved = {
             "id": row_id,
             "created_at": created,
             "direction": direction,
@@ -451,6 +470,9 @@ class Store:
             "to_id": to_id,
             "text": text,
         }
+        if self.courante is not None:
+            self.courante.record_message(saved)
+        return saved
 
     def node_fix(self, node_id: str | None) -> tuple[float, float] | None:
         if not node_id:
@@ -506,7 +528,10 @@ class Store:
                 ),
             )
             row_id = cursor.lastrowid
-        return self.get_signalement(int(row_id))
+        saved = self.get_signalement(int(row_id))
+        if self.courante is not None:
+            self.courante.record_signalement(saved, "cree")
+        return saved
 
     SIGNALEMENT_COLUMNS = (
         "id, created_at, family, type, gravity, callsign, latitude, longitude, "
@@ -592,7 +617,10 @@ class Store:
                 """,
                 (disabled_at, reason, signalement_id),
             )
-        return self.get_signalement(signalement_id)
+        saved = self.get_signalement(signalement_id)
+        if self.courante is not None:
+            self.courante.record_signalement(saved, "desactive")
+        return saved
 
     def set_signalement_clear(self, signalement_id: int, clear_state: str) -> dict[str, Any]:
         with self._lock, self._connect() as conn:

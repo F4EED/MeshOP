@@ -1,6 +1,6 @@
 # Sécurité
 
-MeshOP traite des positions d’équipes, des messages opérationnels, des signalements géolocalisés et une main courante. Même sans dossier médical, ces données sont sensibles pendant un dispositif.
+MeshOP traite des positions d’équipes, des messages opérationnels, des signalements géolocalisés et un carnet de log. Même sans dossier médical, ces données sont sensibles pendant un dispositif.
 
 ## Signaler une vulnérabilité
 

@@ -16,7 +16,7 @@ L’ordre ci-dessous privilégie un premier dispositif réel, petit, hors Intern
 - Interface web.
 - Fond France léger hors ligne.
 - Volume pour les cartes et le journal.
-- Main courante simple.
+- Carnet de log simple.
 
 Critère : la carte s’ouvre sans Internet après démarrage du conteneur.
 
@@ -40,9 +40,9 @@ Critère : une équipe apparaît sur la carte, un message fait l’aller-retour,
 
 - Équipes, statuts, points fixes, interventions.
 - Messages rapides.
-- Export de la main courante.
+- Export du carnet de log.
 
-État : les équipes peuvent être constituées, liées à une ou plusieurs balises, et suivies avec un statut. La carte et la situation peuvent n’afficher que ces équipes, ou tous les nœuds. Un signalement se lance par clic droit sur la carte, se stocke avec sa position, s’envoie sur Meshtastic comme waypoint, et s’affiche sur le poste comme sur le terminal équipe. Un signalement faux ou obsolète se désactive dans la fenêtre Signalements, ou par clic droit sur le waypoint de la carte ; la suppression part sur le canal MeshOP. **Envoyer tous les waypoints** renvoie les waypoints actifs sur ce canal et retire ceux des signalements désactivés. Les points fixes, le suivi complet des interventions et l’export de la main courante restent à faire.
+État : les équipes peuvent être constituées, liées à une ou plusieurs balises, et suivies avec un statut. La carte et la situation peuvent n’afficher que ces équipes, ou tous les nœuds. Un signalement se lance par clic droit sur la carte, se stocke avec sa position, s’envoie sur Meshtastic comme waypoint, et s’affiche sur le poste comme sur le terminal équipe. Un signalement faux ou obsolète se désactive dans la fenêtre Signalements, ou par clic droit sur le waypoint de la carte ; la suppression part sur le canal MeshOP. **Envoyer tous les waypoints** renvoie les waypoints actifs sur ce canal et retire ceux des signalements désactivés. Les activations de type DPS, activation ou exercice peuvent être créées, ouvertes au poste, et suivies chacune avec leur main courante. Le bouton **Main courante** ouvre celle de l’opération courante. Les messages Mesh et les signalements, entrants ou sortants, y sont inscrits automatiquement. Les points fixes, le suivi complet des interventions et l’export du carnet de log restent à faire.
 
 Critère : le scénario DPS de [EMPLOI.md](EMPLOI.md) se tient sans outil extérieur pour la situation partagée.
 

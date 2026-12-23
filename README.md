@@ -4,7 +4,55 @@ MeshOP est un poste de commandement open source pour la gestion d’événement,
 
 Le logiciel reste utilisable quand le réseau mobile sature ou disparaît. Les positions et les messages courts circulent alors par un réseau radio maillé. Le poste PC fonctionne en local, dans un navigateur.
 
-**État actuel : version 0.2.0.** Le conteneur ouvre la carte, la main courante, les équipes d’intervention, les signalements, et se branche sur une passerelle Elecrow ThinkNode M7 en Ethernet. Le numéro de version est dans le fichier `VERSION` et s’affiche dans la barre d’état du poste.
+**État actuel : version 0.2.0.** Le conteneur ouvre la carte, les activations, leur main courante, le carnet de log, les équipes d’intervention, les signalements, et se branche sur une passerelle Elecrow ThinkNode M7 en Ethernet. Le bouton **Main courante** ouvre la chronologie de l’opération courante. Les messages Mesh et les signalements, entrants ou sortants, l’alimentent automatiquement. Le numéro de version est dans le fichier `VERSION` et s’affiche dans la barre d’état du poste.
+
+## Copies d’écran
+
+Ces copies montrent le poste local ouvert dans le navigateur, sur le dispositif d’essai en cours.
+
+![Connexion au poste](docs/captures/meshop-connexion.png)
+
+Connexion au poste de commandement local.
+
+![Poste de commandement](docs/captures/meshop-poste.png)
+
+Poste : carte, barre d’outils et situation des équipes.
+
+![Carte plein écran](docs/captures/meshop-carte.png)
+
+Carte plein écran, avec les équipes et les relais du dispositif.
+
+![Situation, messages et main courante](docs/captures/meshop-situation.png)
+
+Suivi du poste : équipes, messages Mesh et main courante.
+
+![Équipes d’intervention](docs/captures/meshop-equipes.png)
+
+Fenêtre Équipes : constitution, balises et statut.
+
+![Signalements](docs/captures/meshop-signalements.png)
+
+Fenêtre Signalements : faits posés, position et état radio.
+
+![Messages](docs/captures/meshop-messages.png)
+
+Fenêtre Messages : trafic Mesh entrant et sortant.
+
+![Activations](docs/captures/meshop-activations.png)
+
+Fenêtre Activations : DPS, activation ou exercice, avec sa main courante.
+
+![Main courante](docs/captures/meshop-main-courante.png)
+
+Fenêtre Main courante : chronologie numérotée de l’opération courante.
+
+![Carnet de log](docs/captures/meshop-carnet-de-log.png)
+
+Fenêtre Carnet de log : journal technique du poste.
+
+![Terminal équipe](docs/captures/meshop-terminal-equipe.png)
+
+Terminal équipe, ouvert dans le navigateur du réseau local.
 
 ## À quoi ça sert
 
@@ -17,11 +65,11 @@ Le mesh LoRa porte des positions, des statuts, des alertes et des messages brefs
 | Public | Usage attendu |
 |---|---|
 | Citoyens et équipes de voisinage | Poser un petit dispositif avec du matériel prêté, en suivant une fiche courte |
-| AASC | Préparer un DPS, nommer les équipes, suivre le terrain, tenir la main courante |
+| AASC | Préparer un DPS, nommer les équipes, suivre le terrain, tenir le carnet de log |
 | Collectivités | Ouvrir une cellule locale, garder les données sur place, rejouer l’exercice |
 | Autres structures de secours | Ajouter une source de positions quand le réseau habituel tombe |
 
-Le vocabulaire de l’interface est celui du secours : équipe, disponible, sur zone, besoin d’aide, intervention, main courante.
+Le vocabulaire de l’interface est celui du secours : équipe, disponible, sur zone, besoin d’aide, intervention, activation, main courante, carnet de log.
 
 ## Principes
 

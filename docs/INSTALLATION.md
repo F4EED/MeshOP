@@ -23,13 +23,13 @@ Docker Desktop sous Windows demande en général WSL2. Le logiciel lui-même res
 7. Brancher le ThinkNode M7 et noter son adresse IP.
 8. Saisir cette adresse dans la fenêtre Passerelle, puis connecter le M7.
 
-Sur un PC à un écran, le poste garde la carte et le suivi dans la même fenêtre. Sur deux écrans, le bouton **Deux écrans** ouvre la carte en grand ; situation, équipes, messages, main courante, passerelle et fonds s’ouvrent ensuite dans des fenêtres séparées. La bannière du poste indique **Mode normal** ou **Mode équipes**. Le sélecteur **Équipes constituées** / **Tous les nœuds** est disponible sur le poste et sur la carte. En mode équipes, la situation permet d’afficher ou de masquer chaque équipe sur la carte. Au premier affichage, le mode normal montre tous les nœuds, tant que le mode équipes n’a pas été choisi. Le survol de la carte affiche la position du curseur en bas à gauche. La fenêtre Équipes permet d’affecter une ou plusieurs balises à une équipe, de chercher une balise par nom court ou nom long, et de ne lister que les nœuds visibles sur la carte. Un clic droit sur la carte, la situation ou la liste des équipes ouvre la création d’une équipe ou la modification d’une équipe existante. Le survol d’une équipe affiche sa composition pendant 4 secondes. Une création faite par clic droit sur la carte enregistre la position lue sous le curseur. Sous 1100 pixels de large, la carte passe au-dessus de la situation, des messages et de la main courante. Un toucher sur une équipe affiche sa composition pendant 4 secondes. Dans la fenêtre Fonds, le bouton **Valider l'archive** fixe le fond à utiliser et ferme la fenêtre de choix. Le poste reste ouvert. Hors de cette archive, la carte garde le fond France léger au lieu d’un fond gris. Un clic droit sur la carte ouvre **Nouveau signalement** et enregistre la position du clic. Le même signalement apparaît sur le poste, sur la carte plein écran et sur le terminal équipe, `http://meshop.local/terrain`. Sur le mesh, chaque signalement part comme waypoint Meshtastic, avec le texte `SIG` sur le canal. Dans la fenêtre Signalements, **Envoyer tous les waypoints** renvoie les waypoints des signalements actifs sur le canal MeshOP, et la suppression des signalements désactivés. Un signalement faux ou obsolète se désactive dans cette fenêtre, ou par clic droit sur le waypoint de la carte : il quitte les cartes, et la suppression part sur le canal MeshOP.
+Sur un PC à un écran, le poste garde la carte et le suivi dans la même fenêtre. Sur deux écrans, le bouton **Deux écrans** ouvre la carte en grand ; situation, équipes, activations, main courante, messages, carnet de log, passerelle et fonds s’ouvrent ensuite dans des fenêtres séparées. La bannière du poste indique **Mode normal** ou **Mode équipes**. Le sélecteur **Équipes constituées** / **Tous les nœuds** est disponible sur le poste et sur la carte. En mode équipes, la situation permet d’afficher ou de masquer chaque équipe sur la carte. Au premier affichage, le mode normal montre tous les nœuds, tant que le mode équipes n’a pas été choisi. Le survol de la carte affiche la position du curseur en bas à gauche. La fenêtre Équipes permet d’affecter une ou plusieurs balises à une équipe, de chercher une balise par nom court ou nom long, et de ne lister que les nœuds visibles sur la carte. Un clic droit sur la carte, la situation ou la liste des équipes ouvre la création d’une équipe ou la modification d’une équipe existante. Le survol d’une équipe affiche sa composition pendant 4 secondes. Une création faite par clic droit sur la carte enregistre la position lue sous le curseur. Sous 1100 pixels de large, la carte passe au-dessus de la situation, des messages et du carnet de log. Un toucher sur une équipe affiche sa composition pendant 4 secondes. Dans la fenêtre Fonds, le bouton **Valider l'archive** fixe le fond à utiliser et ferme la fenêtre de choix. Le poste reste ouvert. Hors de cette archive, la carte garde le fond France léger au lieu d’un fond gris. Un clic droit sur la carte ouvre **Nouveau signalement** et enregistre la position du clic. Le même signalement apparaît sur le poste, sur la carte plein écran et sur le terminal équipe, `http://meshop.local/terrain`. Sur le mesh, chaque signalement part comme waypoint Meshtastic, avec le texte `SIG` sur le canal. Dans la fenêtre Signalements, **Envoyer tous les waypoints** renvoie les waypoints des signalements actifs sur le canal MeshOP, et la suppression des signalements désactivés. Un signalement faux ou obsolète se désactive dans cette fenêtre, ou par clic droit sur le waypoint de la carte : il quitte les cartes, et la suppression part sur le canal MeshOP.
 
 ```bash
 docker compose up -d --build
 ```
 
-Le conteneur unique embarque l’interface web et le broker MQTT privé. Il publie l’interface sur les ports 80 et 8765, et le broker sur le port 1884. Le détail est dans [port.md](../port.md). Le volume Docker `meshop-data` conserve la configuration, la main courante, les nœuds et les zones extraites.
+Le conteneur unique embarque l’interface web et le broker MQTT privé. Il publie l’interface sur les ports 80 et 8765, et le broker sur le port 1884. Le détail est dans [port.md](../port.md). Le volume Docker `meshop-data` conserve la configuration, le carnet de log, les nœuds et les zones extraites.
 
 Copier `.env.example` vers `.env` avant le premier démarrage, puis renseigner les mots de passe. Ces secrets restent hors de l’image. La variable `MESHOP_GATEWAY_HOST` peut préremplir l’adresse IP du M7.
 
@@ -39,7 +39,7 @@ Le volume conserve :
 
 - les archives PMTiles préparées ;
 - la configuration ;
-- la main courante, les messages, les signalements et les positions du dispositif.
+- le carnet de log, les messages, les signalements et les positions du dispositif.
 
 Arrêter ou mettre à jour le conteneur ne supprime pas ce volume.
 
@@ -86,5 +86,5 @@ Le détail est dans [CARTOGRAPHIE.md](CARTOGRAPHIE.md).
 - Une position de test apparaît avec une heure et une fraîcheur.
 - Un message court part du PC vers le mesh.
 - Un signalement lancé par clic droit apparaît sur la carte, avec la position du clic.
-- La main courante enregistre l’essai.
+- Le carnet de log enregistre l’essai.
 - Un redémarrage du conteneur retrouve le dispositif et les cartes.

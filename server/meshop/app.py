@@ -33,6 +33,8 @@ from meshop.signalements import parse_clear as parse_signalement_clear
 from meshop.signalements import validate as validate_signalement
 from meshop.signalements import waypoint_id as signalement_waypoint_id
 from meshop.signalements import waypoint_name as signalement_waypoint_name
+from meshop.courante import Courante
+from meshop.courante_api import build_router
 from meshop.store import Store
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -40,6 +42,10 @@ WEB = Path(os.environ.get("MESHOP_WEB", ROOT / "web"))
 DATA = Path(os.environ.get("MESHOP_DATA", ROOT / "data"))
 
 store = Store(DATA)
+courante = Courante(store)
+store.courante = courante
+courante.import_journal()
+courante.backfill_messages()
 extractor = Extractor(DATA)
 listeners: set[asyncio.Queue] = set()
 loop: asyncio.AbstractEventLoop | None = None
@@ -239,10 +245,11 @@ def ingest_signalement(message: dict[str, Any], waypoint_received: bool = False)
     if latitude is None or longitude is None:
         fix = store.node_fix(message.get("from_id"))
         if not fix:
-            store.add_journal(
+            saved_journal = store.add_journal(
                 f"Signalement reçu sans position de {message.get('from_id') or 'radio'}",
                 "signalement",
             )
+            courante.record_signalement_sans_position(int(saved_journal["id"]), saved_journal["message"])
             return None
         latitude, longitude = fix
     saved = store.add_signalement(
@@ -330,6 +337,7 @@ def publish(kind: str, payload: dict[str, Any]) -> None:
 
 gateway = MeshtasticGateway(publish)
 app = FastAPI(title="MeshOP", version=__version__)
+app.include_router(build_router(courante, emit))
 sessions: set[str] = set()
 PUBLIC_PATHS = {"/login", "/login.html", "/css/app.css", "/api/login"}
 
@@ -375,6 +383,8 @@ UI_ASSETS = (
     "/js/team-menu.js",
     "/js/signal.js",
     "/js/console.js",
+    "/js/courante.js",
+    "/js/activations.js",
     "/js/carte.js",
     "/js/terrain.js",
     "/js/fenetre.js",
@@ -572,7 +582,7 @@ def terrain_page() -> HTMLResponse:
 
 @app.get("/fenetre/{name}")
 def panel_page(name: str) -> HTMLResponse:
-    if name not in {"noeuds", "equipes", "messages", "journal", "passerelle", "fonds", "signalements"}:
+    if name not in {"noeuds", "equipes", "messages", "journal", "courante", "activations", "passerelle", "fonds", "signalements", "tableau"}:
         raise HTTPException(status_code=404, detail="Fenêtre inconnue")
     return html_page("fenetre.html")
 
@@ -786,6 +796,7 @@ def save_config(payload: ConfigIn) -> dict[str, Any]:
     incoming = payload.model_dump(exclude_none=True)
     current.update(incoming)
     saved = store.write_config(current)
+    courante.sync_current_name(saved.get("operation_name", ""))
     gateway.configure(saved.get("gateway_host", ""), int(saved.get("gateway_port") or 4403))
     store.add_journal(
         f"Passerelle Elecrow ThinkNode M7 : {saved.get('gateway_host') or 'non configurée'}",

@@ -8,6 +8,7 @@ const MapView = (() => {
     nodes: [],
     teams: [],
     signalements: [],
+    sites: [],
     markers: new Map(),
     followZoom: true,
     switching: false,
@@ -245,6 +246,22 @@ const MapView = (() => {
       seen.add(key);
       placeMarker(key, row.longitude, row.latitude, "center", (pin) => paintSignal(pin, row));
     }
+    for (const row of state.sites) {
+      if (row.statut === "FERME") continue;
+      if (!state.map || row.latitude == null || row.longitude == null) continue;
+      const key = `site:${row.id}`;
+      seen.add(key);
+      placeMarker(key, row.longitude, row.latitude, "bottom", (pin) => {
+        const kept = [...pin.classList].filter((name) => name.startsWith("maplibregl-"));
+        pin.className = [...kept, "marker", "site"].join(" ");
+        pin.replaceChildren();
+        const label = document.createElement("span");
+        label.className = "marker-label";
+        label.textContent = row.nom;
+        pin.append(label);
+        pin.title = `${row.type_site} · ${row.nom}`;
+      });
+    }
     for (const [id, marker] of state.markers) {
       if (!seen.has(id)) {
         marker.remove();
@@ -396,6 +413,11 @@ const MapView = (() => {
     renderNodes();
   }
 
+  function setSites(sites) {
+    state.sites = sites || [];
+    renderNodes();
+  }
+
   function refreshNodes() {
     renderNodes();
   }
@@ -413,5 +435,5 @@ const MapView = (() => {
     return MeshOP.readMapView()?.bounds || null;
   }
 
-  return { boot, syncMaps, setNodes, setTeams, setSignalements, refreshNodes, showMap, currentBounds, basemapDetail, state };
+  return { boot, syncMaps, setNodes, setTeams, setSignalements, setSites, refreshNodes, showMap, currentBounds, basemapDetail, state };
 })();

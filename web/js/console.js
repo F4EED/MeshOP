@@ -103,7 +103,7 @@ function renderMessages(target, rows) {
 
 function renderJournal(target, rows) {
   if (!rows.length) {
-    target.innerHTML = `<p class="window-note">Main courante vide.</p>`;
+    target.innerHTML = `<p class="window-note">Carnet de log vide.</p>`;
     return;
   }
   const body = rows.map((row) => `<tr>
@@ -131,8 +131,9 @@ async function ensureMap(status) {
 async function refresh() {
   const status = await MeshOP.api("/api/status");
   await MeshOP.paintStatus(status);
-  if (!configHydrated) {
-    document.getElementById("operation-name").value = status.config.operation_name || "";
+  const operationField = document.getElementById("operation-name");
+  if (!configHydrated || document.activeElement !== operationField) {
+    operationField.value = status.config.operation_name || "";
     configHydrated = true;
   }
   gatewayDetail.textContent = status.gateway.detail || "Passerelle en attente";
@@ -141,6 +142,8 @@ async function refresh() {
   renderNodeTable(document.getElementById("node-table"), nodes);
   renderMessages(document.getElementById("message-table"), await MeshOP.api("/api/messages"));
   renderJournal(document.getElementById("journal-table"), await MeshOP.api("/api/journal"));
+  await Courante.mountPanel();
+  MapView.setSites(await MeshOP.api("/api/sites"));
   await ensureMap(status);
   if (!MeshOP.mapDetached() && MapView.state.map) {
     gatewayDetail.textContent = `${status.gateway.detail || "Passerelle en attente"} · ${MapView.basemapDetail()}`;
@@ -189,6 +192,25 @@ document.getElementById("message-form").addEventListener("submit", async (event)
     await refresh();
   } catch (error) {
     detail.textContent = error.message;
+  }
+});
+
+
+document.getElementById("courante-quick").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const titre = document.getElementById("courante-quick-titre");
+  const texte = document.getElementById("courante-quick-texte");
+  try {
+    await MeshOP.api("/api/courante", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ titre: titre.value, description: texte.value, categorie: "INFO", priorite: "NORMALE" }),
+    });
+    titre.value = "";
+    texte.value = "";
+    await refresh();
+  } catch (error) {
+    window.alert(error.message);
   }
 });
 

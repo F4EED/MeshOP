@@ -35,7 +35,9 @@
       <button type="button" data-open="signalements">Signalements</button>
       <button type="button" data-open="terrain">Terminal équipe</button>
       <button type="button" data-open="messages">Messages</button>
-      <button type="button" data-open="journal">Main courante</button>
+      <button type="button" data-open="activations">Activations</button>
+      <button type="button" data-open="courante">Main courante</button>
+      <button type="button" data-open="journal">Carnet de log</button>
       <button type="button" data-open="passerelle">Passerelle</button>
       <button type="button" data-open="fonds">Fonds</button>
       <button type="button" data-open="settings">Nœud radio</button>
@@ -88,6 +90,23 @@
           <div class="panel-head">
             <h2>Main courante</h2>
             <div class="panel-actions">
+              <button type="button" data-open="courante">Fenêtre</button>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div id="courante-table"></div>
+            <form id="courante-quick" class="form-row">
+              <input id="courante-quick-titre" type="text" maxlength="160" placeholder="Titre du fait" required>
+              <input id="courante-quick-texte" type="text" maxlength="500" placeholder="Description" required>
+              <button class="primary" type="submit">Ajouter</button>
+            </form>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Carnet de log</h2>
+            <div class="panel-actions">
               <button type="button" data-open="journal">Fenêtre</button>
             </div>
           </div>
@@ -116,6 +135,7 @@
   <script src="/js/map-view.js"></script>
   <script src="/js/signal.js"></script>
   <script src="/js/team-menu.js"></script>
+  <script src="/js/courante.js"></script>
   <script src="/js/console.js"></script>
 </body>
 </html>

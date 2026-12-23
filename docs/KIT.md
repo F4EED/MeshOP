@@ -35,7 +35,7 @@ Les balises sont flashées avec le firmware officiel, région France, canal priv
 3. Préparer la zone cartographique tant qu’Internet est disponible.
 4. Démarrer le PC, ouvrir la carte, contrôler une position.
 5. Faire un message aller-retour.
-6. Noter l’heure de départ dans la main courante.
+6. Noter l’heure de départ dans le carnet de log.
 
 ## Ce que le kit ne contient pas au départ
 

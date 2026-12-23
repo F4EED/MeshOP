@@ -7,7 +7,7 @@ Ce document décrit l’architecture de la version locale 0.2.0. Le numéro de v
 MeshOP sépare trois couches.
 
 1. **Adaptateurs radio.** Ils lisent Meshtastic, puis MeshCore, puis APRS en réception. Chaque source produit les mêmes objets : position, message, état de nœud.
-2. **Modèle opérationnel.** Équipes, moyens, statuts, points d’intérêt, interventions, main courante, fraîcheur.
+2. **Modèle opérationnel.** Équipes, moyens, statuts, points d’intérêt, interventions, carnet de log, fraîcheur.
 3. **Interfaces.** Le poste PC dans le navigateur, à `http://meshop.local`, et le terminal équipe sur le réseau local, à `/terrain`.
 
 Le chef de dispositif voit des équipes et des événements. Il n’a pas à connaître le protocole radio.
@@ -29,7 +29,7 @@ Téléphone ou terminal
                               └───────────┬─────────────┘
                                           │
                                           ▼
-                              Volume : cartes, config, main courante
+                              Volume : cartes, config, carnet de log
 ```
 
 ## Conteneur unique
@@ -39,7 +39,7 @@ Le poste PC est livré dans un seul conteneur. Pour le public visé, « lancer M
 Le conteneur embarque le logiciel :
 
 - interface web ;
-- API et main courante ;
+- API et carnet de log ;
 - broker MQTT local, avec authentification, publié sur le port machine 1884 ;
 - serveur de fichiers cartographiques, avec requêtes HTTP `Range` ;
 - binaire `pmtiles`, pour préparer une zone lorsque Internet est disponible.
@@ -77,13 +77,14 @@ La première version conserve :
 - les positions reçues, avec leur source et leur heure ;
 - les messages courts et les accusés ;
 - les signalements, avec famille, type, gravité, indicatif et position géographique ; un signalement désactivé reste en base, disparaît des cartes, et sa suppression est envoyée sur le canal MeshOP ; **Envoyer tous les waypoints** renvoie les waypoints actifs et les suppressions des signalements désactivés sur ce canal ;
-- la main courante.
+- le carnet de log ;
+- les opérations de type DPS, activation ou exercice, chacune avec sa main courante numérotée. Le dispositif déjà présent à la mise à jour est conservé comme opération courante. Les messages Mesh et les signalements, entrants ou sortants, alimentent automatiquement la main courante de l’opération ouverte au poste.
 
 Elle ne conserve pas de dossier médical. Les règles de durée et d’accès sont dans [DONNEES-PERSONNELLES.md](DONNEES-PERSONNELLES.md).
 
 ## Hors ligne
 
-Le poste doit ouvrir la carte, afficher les dernières positions connues, et continuer la main courante lorsque Internet est coupé. Seules la préparation d’un nouveau fond détaillé, et un éventuel lien vers un second site encore connecté, demandent Internet.
+Le poste doit ouvrir la carte, afficher les dernières positions connues, et continuer le carnet de log lorsque Internet est coupé. Seules la préparation d’un nouveau fond détaillé, et un éventuel lien vers un second site encore connecté, demandent Internet.
 
 ## Ce qui attend une version suivante
 

@@ -12,5 +12,7 @@ Cette documentation accompagne le poste local MeshOP et le cadre du projet.
 - [Licences](LICENCES.md)
 - [Feuille de route](ROADMAP.md)
 - [Publication GitHub](GITHUB.md)
+- [Audit de la main courante opérationnelle](MAIN_COURANTE_AUDIT.md)
+- [Utilisation des activations et de leur main courante](MAIN_COURANTE_UTILISATION.md)
 
 Le point d’entrée du dépôt est le [README](../README.md).

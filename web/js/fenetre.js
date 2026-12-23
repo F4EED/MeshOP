@@ -4,7 +4,9 @@ const titles = {
   noeuds: "Situation des nœuds",
   equipes: "Équipes d'intervention",
   messages: "Messages",
-  journal: "Main courante",
+  journal: "Carnet de log",
+  courante: "Main courante",
+  activations: "Activations",
   passerelle: "Passerelle M7",
   fonds: "Fonds de carte",
   signalements: "Signalements",
@@ -183,7 +185,7 @@ function fillTeamNodes() {
   }
 }
 
-function mount() {
+async function mount() {
   if (panel === "noeuds") {
     body.innerHTML = `<div class="scope-toggle" id="scope-toggle" role="group" aria-label="Affichage">
         <button type="button" data-scope="teams">Équipes constituées</button>
@@ -343,6 +345,14 @@ function mount() {
     });
     return;
   }
+  if (panel === "courante") {
+    await Courante.mountMain(body);
+    return;
+  }
+  if (panel === "activations") {
+    await Activations.mount(body);
+    return;
+  }
   if (panel === "passerelle") {
     body.innerHTML = `<p class="help">ThinkNode M7 Meshtastic, antennes branchées, RJ45 sur le même réseau que ce PC. Un seul client TCP, port 4403.</p>
       <label>Adresse IP du M7
@@ -494,7 +504,14 @@ async function refresh() {
         <td>${MeshOP.escapeHtml(MeshOP.formatWhen(row.created_at))}</td>
         <td>${MeshOP.escapeHtml(row.message)}</td>
       </tr>`).join("")}</tbody>
-    </table>` : `<p class="window-note">Main courante vide.</p>`;
+    </table>` : `<p class="window-note">Carnet de log vide.</p>`;
+  }
+  if (panel === "courante") {
+    await Courante.mountMain(body);
+  }
+  if (panel === "activations") {
+    if (!document.getElementById("activation-form") || document.activeElement?.closest("#activation-form, #activation-entry")) return;
+    await Activations.refresh();
   }
   if (panel === "passerelle") {
     if (!gatewayHydrated) {
