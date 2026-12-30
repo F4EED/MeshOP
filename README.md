@@ -118,8 +118,37 @@ Dépôt : [https://github.com/F4EED/MeshOP](https://github.com/F4EED/MeshOP).
 git clone https://github.com/F4EED/MeshOP.git
 cd MeshOP
 git checkout v0.3.0
+```
+
+Le clone contient `.env.example`, pas `.env`. Docker Compose s’arrête si `.env` manque. Sous Windows, dans le dossier MeshOP :
+
+```powershell
+Copy-Item .env.example .env
+notepad .env
+```
+
+Dans le Bloc-notes, renseigner les deux lignes vides, puis enregistrer :
+
+```
+MESHOP_WEB_PASSWORD=un-mot-de-passe-du-poste
+MESHOP_MQTT_PASSWORD=un-mot-de-passe-mqtt
+```
+
+Puis :
+
+```powershell
+Get-Item -Force .env
 docker compose up -d --build
 ```
+
+Sous Linux ou macOS :
+
+```bash
+cp .env.example .env
+docker compose up -d --build
+```
+
+Si `.env` existe déjà, ne pas le remplacer. Ne pas enregistrer le fichier sous le nom `.env.txt`. Un mot de passe vide désactive la connexion au poste. Noter ensuite ces identifiants dans le fichier local `mdp.md`.
 
 Puis ouverture de [http://meshop.local](http://meshop.local). Sur le PC, lancer une fois `scripts/nom-local.ps1` pour annoncer ce nom sur le réseau local. L’accès de secours reste [http://127.0.0.1:8765](http://127.0.0.1:8765). Sous Windows, `localhost` peut être pris par WSL en IPv6 et Firefox affiche alors une connexion réinitialisée. Depuis un autre PC, une tablette ou un téléphone du même réseau local, l’adresse est `http://meshop.local`, ou `http://ADRESSE-IP-DU-PC` si le nom n’est pas résolu. Le pare-feu du PC doit autoriser les ports 80 et 8765 sur le réseau privé. Les ports sont listés dans [port.md](port.md). Les identifiants de cette machine sont dans `mdp.md`. La procédure détaillée est dans [docs/INSTALLATION.md](docs/INSTALLATION.md). L’interface s’adapte à la largeur de l’écran. Dans la fenêtre **Fonds**, **Valider l'archive** fixe le fond à utiliser et ferme la fenêtre de choix. Le poste reste ouvert. Hors de cette archive, le fond France léger reste affiché.
 
@@ -131,10 +160,32 @@ Sur une autre machine où MeshOP est déjà installé, se placer dans le dépôt
 cd MeshOP
 git fetch origin --tags
 git checkout v0.3.0
+```
+
+Le clone contient `.env.example`. Il ne contient pas `.env`. Si ce fichier manque, Docker répond que `.env` est introuvable. Sous Windows, dans le dossier MeshOP :
+
+```powershell
+Copy-Item .env.example .env
+notepad .env
+```
+
+Renseigner `MESHOP_WEB_PASSWORD` et `MESHOP_MQTT_PASSWORD`, enregistrer, puis :
+
+```powershell
+Get-Item -Force .env
 docker compose up -d --build
 ```
 
-Les mêmes commandes conviennent sous Windows, dans PowerShell, depuis le dossier du dépôt. Internet est nécessaire pour `git fetch` et pour reconstruire l’image. Ensuite, rouvrir [http://meshop.local](http://meshop.local) et vérifier que la barre d’état indique `MeshOP 0.3.0`. Si le poste utilise un nœud Meshtastic en USB, relancer avec les deux fichiers Compose :
+Sous Linux ou macOS :
+
+```bash
+cp .env.example .env
+docker compose up -d --build
+```
+
+Si `.env` est déjà présent, ne pas le remplacer.
+
+Internet est nécessaire pour `git fetch` et pour reconstruire l’image. Ensuite, rouvrir [http://meshop.local](http://meshop.local) et vérifier que la barre d’état indique `MeshOP 0.3.0`. Les identifiants de cette machine sont dans son `mdp.md`. Si le poste utilise un nœud Meshtastic en USB, relancer avec les deux fichiers Compose :
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.usb.yml up -d --build

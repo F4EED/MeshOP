@@ -8,6 +8,7 @@ Le numéro de version est celui du fichier `VERSION`. Une version publiée porte
 ### Ajouté
 
 - Documentation : le README et la procédure d’installation donnent les commandes pour mettre à jour un poste déjà installé, en conservant le volume de données.
+- Installation : le README indique de copier `.env.example` vers `.env` lorsque le clone n’a que le modèle. Docker Compose exige ce fichier local, qui n’est pas dans le dépôt.
 
 ## [0.3.0] - 2026-12-30
 
