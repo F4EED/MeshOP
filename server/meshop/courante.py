@@ -7,7 +7,9 @@ import io
 import sqlite3
 from typing import Any
 
+from meshop.pdf_export import build_courante_pdf
 from meshop.store import Store, utc_now
+from meshop.structure import Structure
 
 PRIORITES = ("NORMALE", "URGENTE", "CRITIQUE")
 STATUTS_TRAITEMENT = ("OUVERTE", "EN_COURS", "TRAITEE", "ANNULEE")
@@ -47,6 +49,7 @@ OPERATEUR_POSTE = 1
 class Courante:
     def __init__(self, store: Store) -> None:
         self.store = store
+        self.structure = Structure(store)
 
     def current_operation(self) -> dict[str, Any]:
         with self.store._connect() as conn:
@@ -276,8 +279,28 @@ class Courante:
         """
         with self.store._connect() as conn:
             self._operation(conn, operation_id)
-            rows = conn.execute(sql, params).fetchall()
-        return [dict(row) for row in rows]
+            rows = [dict(row) for row in conn.execute(sql, params).fetchall()]
+            corrections = conn.execute(
+                """
+                SELECT id, numero, correction_de_id
+                FROM main_courante_entrees
+                WHERE operation_id = ? AND correction_de_id IS NOT NULL
+                """,
+                (operation_id,),
+            ).fetchall()
+        by_id = {int(row["id"]): int(row["numero"]) for row in rows}
+        corrige_par: dict[int, list[int]] = {}
+        for item in corrections:
+            parent_id = int(item["correction_de_id"])
+            corrige_par.setdefault(parent_id, []).append(int(item["numero"]))
+            by_id.setdefault(int(item["id"]), int(item["numero"]))
+        for row in rows:
+            parent_id = row.get("correction_de_id")
+            row["correction_de_numero"] = by_id.get(int(parent_id)) if parent_id else None
+            row["corrige_par"] = corrige_par.get(int(row["id"]), [])
+        if filters.get("consultation"):
+            self.log_consultation(operation_id)
+        return rows
 
     def get_entry(self, entry_id: int) -> dict[str, Any]:
         with self.store._connect() as conn:
@@ -528,13 +551,16 @@ class Courante:
         return imported
 
     def export_csv(self, filters: dict[str, Any] | None = None) -> str:
-        rows = self.list_entries(filters)
-        operation_id = int((filters or {}).get("operation_id") or self.current_operation()["id"])
+        rows, operation, header = self._export_context(filters)
         buffer = io.StringIO()
         writer = csv.writer(buffer, delimiter=";")
+        writer.writerow(["structure", header.get("nom_officiel") or header.get("nom") or ""])
+        writer.writerow(["mention", header.get("mention_diffusion") or "Diffusion interne"])
+        writer.writerow(["operation", operation["reference"], operation["nom"], operation["type_operation"]])
         writer.writerow([
             "numero", "date_fait", "date_saisie", "categorie", "priorite", "origine",
             "titre", "description", "auteur", "statut", "mission_id",
+            "correction_de", "motif_correction", "corrige_par",
         ])
         for row in rows:
             if row["confidentialite"] == "RESTREINTE":
@@ -545,10 +571,35 @@ class Courante:
                 row["numero"], row["date_fait"], row["date_saisie"], row["categorie"], row["priorite"],
                 row["origine_type"], row["titre"], description, row["auteur"], row["statut_traitement"],
                 row["mission_id"] or "",
+                row.get("correction_de_numero") or "",
+                row.get("motif_correction") or "",
+                ",".join(str(num) for num in row.get("corrige_par") or []),
             ])
-        with self.store._lock, self.store._connect() as conn:
-            self._audit(conn, operation_id, "main_courante_entrees", None, "EXPORT", "", str(len(rows)))
         return buffer.getvalue()
+
+    def export_pdf(self, filters: dict[str, Any] | None = None) -> bytes:
+        rows, operation, header = self._export_context(filters, "main_courante_pdf")
+        return build_courante_pdf(header, operation, rows, utc_now())
+
+    def log_consultation(self, operation_id: int | None = None) -> None:
+        operation_id = int(operation_id or self.current_operation()["id"])
+        with self.store._lock, self.store._connect() as conn:
+            self._audit(conn, operation_id, "main_courante_entrees", None, "CONSULTATION", "", "main courante")
+
+    def _export_context(
+        self,
+        filters: dict[str, Any] | None,
+        document_type: str = "main_courante_csv",
+    ) -> tuple[list[dict[str, Any]], dict[str, Any], dict[str, Any]]:
+        filters = dict(filters or {})
+        filters.pop("consultation", None)
+        rows = self.list_entries(filters)
+        operation_id = int(filters.get("operation_id") or self.current_operation()["id"])
+        operation = self.get_operation(operation_id)
+        with self.store._lock, self.store._connect() as conn:
+            header = self.structure.remember_header(conn, document_type, operation_id)
+            self._audit(conn, operation_id, "main_courante_entrees", None, "EXPORT", "", f"{document_type}:{len(rows)}")
+        return rows, operation, header
 
     def create_site(self, payload: dict[str, Any]) -> dict[str, Any]:
         operation_id = int(payload.get("operation_id") or self.current_operation()["id"])

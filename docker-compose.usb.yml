@@ -1,0 +1,12 @@
+# À joindre au fichier principal lorsque le nœud Meshtastic est branché en USB.
+# Le périphérique indiqué doit exister, sinon Docker refuse le démarrage.
+# Exemple Linux, nœud en ttyACM0 :
+#   MESHOP_USB_DEVICE=/dev/ttyACM0 docker compose -f docker-compose.yml -f docker-compose.usb.yml up -d
+# Windows : Docker Desktop ne transmet pas toujours un port COM. Dans ce cas,
+# garder le branchement Ethernet du fichier principal.
+services:
+  meshop:
+    devices:
+      - ${MESHOP_USB_DEVICE:-/dev/ttyUSB0}:${MESHOP_USB_DEVICE:-/dev/ttyUSB0}
+    group_add:
+      - dialout

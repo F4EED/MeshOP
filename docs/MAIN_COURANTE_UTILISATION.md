@@ -1,6 +1,6 @@
 # Utilisation des activations et de leur main courante
 
-Cette notice décrit ce qui est disponible. Le carnet de log du poste reste distinct : il enregistre les faits techniques du logiciel. La main courante appartient à une activation. Le bouton **Main courante** ouvre celle de l’opération courante.
+Cette notice décrit ce qui est disponible. La fiche de la structure gestionnaire est décrite dans [STRUCTURE.md](STRUCTURE.md). Le carnet de log du poste reste distinct : il enregistre les faits techniques du logiciel. La main courante appartient à une activation. Le bouton **Main courante** ouvre celle de l’opération courante.
 
 ## Créer une activation
 
@@ -26,7 +26,11 @@ Pour ajouter un fait :
 
 La priorité est écrite en toutes lettres : Normal, Urgent, Critique. Un fait critique est aussi souligné.
 
-**Export CSV** télécharge la chronologie de l’opération ouverte.
+**Export CSV** et **Export PDF** téléchargent la chronologie de l’opération ouverte. Les deux fichiers portent l’en-tête de la structure en vigueur au moment de l’export.
+
+Une correction n’efface pas l’entrée d’origine. **Corriger** demande un motif et une description corrigée, puis ajoute une nouvelle ligne. L’originale reste visible, marquée comme corrigée. La nouvelle ligne indique le numéro qu’elle corrige.
+
+La saisie rappelle : des faits, pas de jugement ni de diagnostic.
 
 Les messages Mesh entrants et sortants, ainsi que les signalements entrants, sortants et désactivés, sont ajoutés automatiquement à la main courante de l’opération ouverte au poste. Un même message ou signalement n’y est pas inscrit deux fois. Au démarrage, les messages déjà enregistrés qui n’y figuraient pas encore sont repris.
 
@@ -38,4 +42,4 @@ Les statuts suivent cet ordre : préparation, active, suspendue, terminée, puis
 
 ## Ce qui n’est pas dans cette étape
 
-Les demandes, les missions, les moyens, les stocks et les dossiers d’assistance ne sont pas encore tenus depuis cette fenêtre.
+Les demandes, les missions, les moyens, les stocks et les dossiers d’assistance ne sont pas encore tenus depuis cette fenêtre. Les rôles nommés, la fiche événement complète, le SITACT et la fiche de relève restent à faire.

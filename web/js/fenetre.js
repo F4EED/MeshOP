@@ -7,9 +7,10 @@ const titles = {
   journal: "Carnet de log",
   courante: "Main courante",
   activations: "Activations",
-  passerelle: "Passerelle M7",
+  passerelle: "Passerelle",
   fonds: "Fonds de carte",
   signalements: "Signalements",
+  structure: "Structure gestionnaire",
 };
 
 document.title = `MeshOP — ${titles[panel] || "Fenêtre"}`;
@@ -43,7 +44,9 @@ function renderNodes() {
     const visible = teams.filter((team) => {
       const members = (team.nodes || []).map((node) => `${node.short_name || ""} ${node.long_name || ""} ${node.node_id || ""}`).join(" ");
       const hay = `${team.name} ${team.status} ${members}`.toLowerCase();
-      return !filter || hay.includes(filter);
+      if (filter && !hay.includes(filter)) return false;
+      if (MeshOP.hideStaleNodes() && MeshOP.teamIsStale(team)) return false;
+      return true;
     });
     if (!visible.length) {
       table.innerHTML = `<p class="window-note">${teams.length ? "Aucune équipe ne correspond au filtre." : "Aucune équipe constituée."}</p>`;
@@ -76,7 +79,9 @@ function renderNodes() {
   }
   const visible = nodes.filter((node) => {
     const hay = `${node.team_name || ""} ${node.short_name || ""} ${node.long_name || ""} ${node.node_id}`.toLowerCase();
-    return !filter || hay.includes(filter);
+    if (filter && !hay.includes(filter)) return false;
+    if (MeshOP.hideStaleNodes() && MeshOP.nodeIsStale(node)) return false;
+    return true;
   });
   if (!visible.length) {
     table.innerHTML = `<p class="window-note">${nodes.length ? "Aucun nœud ne correspond au filtre." : "Aucun nœud reçu pour l'instant."}</p>`;
@@ -191,8 +196,13 @@ async function mount() {
         <button type="button" data-scope="teams">Équipes constituées</button>
         <button type="button" data-scope="all">Tous les nœuds</button>
       </div>
-      <input id="node-filter" type="search" placeholder="Filtrer un indicatif, un nom ou un identifiant"><div id="node-table"></div>`;
+      <div class="situation-tools">
+        <input id="node-filter" type="search" placeholder="Filtrer un indicatif, un nom ou un identifiant">
+        <label class="check"><input id="hide-stale-nodes" type="checkbox"> Cacher les nœuds à l’état périmé</label>
+      </div>
+      <div id="node-table"></div>`;
     document.getElementById("node-filter").addEventListener("input", renderNodes);
+    MeshOP.bindHideStale(document.getElementById("hide-stale-nodes"), renderNodes);
     MeshOP.bindScopeToggle(document.getElementById("scope-toggle"), renderNodes);
     MeshOP.bindTeamVisibility(document.getElementById("node-table"), renderNodes);
     TeamMenu.bindSituation(document.getElementById("node-table"));
@@ -326,6 +336,10 @@ async function mount() {
     });
     return;
   }
+  if (panel === "structure") {
+    await Structure.mount(body);
+    return;
+  }
   if (panel === "journal") {
     body.innerHTML = `<div id="journal-table"></div>
       <form id="journal-form" class="form-row">
@@ -354,24 +368,47 @@ async function mount() {
     return;
   }
   if (panel === "passerelle") {
-    body.innerHTML = `<p class="help">ThinkNode M7 Meshtastic, antennes branchées, RJ45 sur le même réseau que ce PC. Un seul client TCP, port 4403.</p>
-      <label>Adresse IP du M7
-        <input id="gateway-host" type="text" placeholder="192.168.1.40" autocomplete="off">
+    body.innerHTML = `<p class="help">Le branchement par défaut reste le ThinkNode M7 en Ethernet, port 4403. Un nœud Meshtastic peut aussi être joint en USB, à la place de la passerelle Ethernet. Un seul client tient la liaison.</p>
+      <label>Liaison
+        <select id="gateway-link">
+          <option value="tcp">Ethernet / TCP</option>
+          <option value="usb">USB</option>
+        </select>
       </label>
-      <label>Port
-        <input id="gateway-port" type="number" min="1" max="65535" value="4403">
-      </label>
-      <button id="save-config" class="primary" type="button">Connecter le M7</button>
+      <div id="gateway-tcp-fields">
+        <label>Adresse IP du M7
+          <input id="gateway-host" type="text" placeholder="192.168.1.40" autocomplete="off">
+        </label>
+        <label>Port
+          <input id="gateway-port" type="number" min="1" max="65535" value="4403">
+        </label>
+      </div>
+      <div id="gateway-usb-fields" hidden>
+        <label>Port USB
+          <input id="gateway-serial" type="text" list="gateway-serial-list" placeholder="/dev/ttyUSB0" autocomplete="off">
+          <datalist id="gateway-serial-list"></datalist>
+        </label>
+        <p class="help">Le port doit être visible par le conteneur. Sur Linux, mapper <code>/dev/ttyUSB0</code> ou <code>/dev/ttyACM0</code> avec <code>docker-compose.usb.yml</code>. Sous Windows, Docker Desktop ne voit pas toujours le port COM : l’Ethernet reste alors le branchement utilisable.</p>
+      </div>
+      <button id="save-config" class="primary" type="button">Connecter le nœud</button>
       <p><a href="/settings" target="meshop-settings">Paramétrer le nœud radio</a></p>
       <p id="gateway-detail" class="help"></p>`;
+    const paintLink = () => {
+      const usb = document.getElementById("gateway-link").value === "usb";
+      document.getElementById("gateway-tcp-fields").hidden = usb;
+      document.getElementById("gateway-usb-fields").hidden = !usb;
+    };
+    document.getElementById("gateway-link").addEventListener("change", paintLink);
     document.getElementById("save-config").addEventListener("click", async () => {
       try {
         await MeshOP.api("/api/config", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
+            gateway_link: document.getElementById("gateway-link").value,
             gateway_host: document.getElementById("gateway-host").value,
             gateway_port: Number(document.getElementById("gateway-port").value || 4403),
+            gateway_serial: document.getElementById("gateway-serial").value,
           }),
         });
         await refresh();
@@ -509,14 +546,26 @@ async function refresh() {
   if (panel === "courante") {
     await Courante.mountMain(body);
   }
+  if (panel === "structure") {
+    return;
+  }
   if (panel === "activations") {
     if (!document.getElementById("activation-form") || document.activeElement?.closest("#activation-form, #activation-entry")) return;
     await Activations.refresh();
   }
   if (panel === "passerelle") {
+    const ports = await MeshOP.api("/api/serial-ports");
+    const serialField = document.getElementById("gateway-serial");
+    const serialList = document.getElementById("gateway-serial-list");
+    serialList.innerHTML = ports.map((port) => `<option value="${MeshOP.escapeHtml(port.device)}">${MeshOP.escapeHtml(port.label || port.device)}</option>`).join("");
     if (!gatewayHydrated) {
+      document.getElementById("gateway-link").value = status.config.gateway_link === "usb" ? "usb" : "tcp";
       document.getElementById("gateway-host").value = status.config.gateway_host || "";
       document.getElementById("gateway-port").value = status.config.gateway_port || 4403;
+      serialField.value = status.config.gateway_serial || "";
+      const usb = document.getElementById("gateway-link").value === "usb";
+      document.getElementById("gateway-tcp-fields").hidden = usb;
+      document.getElementById("gateway-usb-fields").hidden = !usb;
       gatewayHydrated = true;
     }
     document.getElementById("gateway-detail").textContent = status.gateway.detail || "";
@@ -581,6 +630,10 @@ MeshOP.subscribe((message) => {
     renderNodes();
   }
   if (message.type === "team-visibility" && panel === "noeuds") {
+    renderNodes();
+  }
+  if (message.type === "hide-stale" && panel === "noeuds") {
+    MeshOP.paintHideStale(document.getElementById("hide-stale-nodes"));
     renderNodes();
   }
   if (message.type === "map-view" && panel === "equipes" && document.getElementById("team-node-visible")?.checked && !teamsFormBusy()) {

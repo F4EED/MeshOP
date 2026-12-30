@@ -45,7 +45,7 @@ Le fond France léger, d’environ 27 Mo, peut accompagner le dépôt pour que l
 
 Le numéro est dans le fichier `VERSION`, sous la forme `majeur.mineur.correctif`. Une version publiée reçoit l’étiquette Git `v` suivie de ce numéro, par exemple `v0.2.0`. Le journal [CHANGELOG.md](../CHANGELOG.md) décrit chaque version. Tant que le numéro commence par 0, une version mineure peut ajouter des fonctions visibles.
 
-La première publication du dépôt, le 21 décembre 2026, est la version `0.1.0`. La version courante est `0.2.0`.
+La première publication du dépôt, le 21 décembre 2026, est la version `0.1.0`. La version courante est `0.3.0`.
 
 ## Releases
 
@@ -83,4 +83,4 @@ Lorsque le code existera :
 
 ## État actuel
 
-Le dépôt est public, sous licence MIT, branche `main`. La version courante est `0.2.0`. Les secrets locaux, dont `.env` et `mdp.md`, restent hors du dépôt.
+Le dépôt est public, sous licence MIT, branche `main`. La version courante est `0.3.0`. Les secrets locaux, dont `.env` et `mdp.md`, restent hors du dépôt.

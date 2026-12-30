@@ -1,6 +1,6 @@
 # Installation
 
-Cette procédure décrit le déploiement du poste PC et le branchement de la passerelle Elecrow ThinkNode M7.
+Cette procédure décrit le déploiement du poste PC, le branchement de la passerelle Elecrow ThinkNode M7, et le branchement USB d’un nœud Meshtastic à la place de cette passerelle.
 
 ## Machine cible
 
@@ -8,7 +8,7 @@ Cette procédure décrit le déploiement du poste PC et le branchement de la pas
 - Un navigateur récent.
 - Docker, avec Docker Compose.
 - De l’espace disque pour les cartes : quelques dizaines de mégaoctets pour le fond France léger, davantage pour une zone détaillée.
-- Un Elecrow ThinkNode M7, version Meshtastic, joignable en Ethernet sur le réseau local.
+- Un Elecrow ThinkNode M7, version Meshtastic, joignable en Ethernet sur le réseau local. Un nœud Meshtastic branché en USB peut le remplacer si le port série est visible par le conteneur.
 
 Docker Desktop sous Windows demande en général WSL2. Le logiciel lui-même reste une application web locale.
 
@@ -16,14 +16,14 @@ Docker Desktop sous Windows demande en général WSL2. Le logiciel lui-même res
 
 1. Installer Docker.
 2. Cloner [F4EED/MeshOP](https://github.com/F4EED/MeshOP), puis se placer dans le dépôt.
-3. Pour un déploiement figé, se placer sur l’étiquette de version, aujourd’hui `git checkout v0.2.0`. Le numéro courant est dans le fichier `VERSION`.
+3. Pour un déploiement figé, se placer sur l’étiquette de version, aujourd’hui `git checkout v0.3.0`. Le numéro courant est dans le fichier `VERSION`.
 4. Lancer le conteneur.
 5. Sur le PC, lancer `scripts/nom-local.ps1`, puis ouvrir `http://meshop.local` et se connecter avec le compte de `mdp.md`. Ce script annonce le nom `meshop.local` sur le réseau local et le relance à l’ouverture de session. L’accès de secours reste `http://127.0.0.1:8765`. Sous Windows, si `http://localhost:8765` affiche une connexion réinitialisée, garder `127.0.0.1` : WSL peut occuper `localhost` en IPv6 alors que MeshOP répond en IPv4. Depuis un autre appareil du même réseau local, ouvrir `http://meshop.local`, ou `http://ADRESSE-IP-DU-PC` si le nom n’est pas résolu. Le réseau doit être privé, et le pare-feu du PC doit autoriser les ports TCP 80 et 8765, ainsi que le port UDP 5353, en entrée.
-6. Vérifier que le fond France léger s’affiche, et que la barre d’état indique `MeshOP 0.2.0`.
+6. Vérifier que le fond France léger s’affiche, et que la barre d’état indique `MeshOP 0.3.0`.
 7. Brancher le ThinkNode M7 et noter son adresse IP.
-8. Saisir cette adresse dans la fenêtre Passerelle, puis connecter le M7.
+8. Saisir cette adresse dans la fenêtre Passerelle, laisser **Ethernet / TCP**, puis connecter le nœud. Un nœud Meshtastic en USB se branche à la place, selon la section USB ci-dessous.
 
-Sur un PC à un écran, le poste garde la carte et le suivi dans la même fenêtre. Sur deux écrans, le bouton **Deux écrans** ouvre la carte en grand ; situation, équipes, activations, main courante, messages, carnet de log, passerelle et fonds s’ouvrent ensuite dans des fenêtres séparées. La bannière du poste indique **Mode normal** ou **Mode équipes**. Le sélecteur **Équipes constituées** / **Tous les nœuds** est disponible sur le poste et sur la carte. En mode équipes, la situation permet d’afficher ou de masquer chaque équipe sur la carte. Au premier affichage, le mode normal montre tous les nœuds, tant que le mode équipes n’a pas été choisi. Le survol de la carte affiche la position du curseur en bas à gauche. La fenêtre Équipes permet d’affecter une ou plusieurs balises à une équipe, de chercher une balise par nom court ou nom long, et de ne lister que les nœuds visibles sur la carte. Un clic droit sur la carte, la situation ou la liste des équipes ouvre la création d’une équipe ou la modification d’une équipe existante. Le survol d’une équipe affiche sa composition pendant 4 secondes. Une création faite par clic droit sur la carte enregistre la position lue sous le curseur. Sous 1100 pixels de large, la carte passe au-dessus de la situation, des messages et du carnet de log. Un toucher sur une équipe affiche sa composition pendant 4 secondes. Dans la fenêtre Fonds, le bouton **Valider l'archive** fixe le fond à utiliser et ferme la fenêtre de choix. Le poste reste ouvert. Hors de cette archive, la carte garde le fond France léger au lieu d’un fond gris. Un clic droit sur la carte ouvre **Nouveau signalement** et enregistre la position du clic. Le même signalement apparaît sur le poste, sur la carte plein écran et sur le terminal équipe, `http://meshop.local/terrain`. Sur le mesh, chaque signalement part comme waypoint Meshtastic, avec le texte `SIG` sur le canal. Dans la fenêtre Signalements, **Envoyer tous les waypoints** renvoie les waypoints des signalements actifs sur le canal MeshOP, et la suppression des signalements désactivés. Un signalement faux ou obsolète se désactive dans cette fenêtre, ou par clic droit sur le waypoint de la carte : il quitte les cartes, et la suppression part sur le canal MeshOP.
+Sur un PC à un écran, le poste garde la carte et le suivi dans la même fenêtre. Sur deux écrans, le bouton **Deux écrans** ouvre la carte en grand ; situation, équipes, activations, main courante, messages, carnet de log, passerelle et fonds s’ouvrent ensuite dans des fenêtres séparées. La bannière du poste indique **Mode normal** ou **Mode équipes**. Le bouton **Mode nuit** de la bannière passe le poste en affichage sombre ; le même bouton revient au mode jour. Ce choix suit les autres fenêtres MeshOP du même navigateur. Le sélecteur **Équipes constituées** / **Tous les nœuds** est disponible sur le poste et sur la carte. Dans la situation, la case **Cacher les nœuds à l’état périmé** retire ces nœuds, ou ces équipes, de la liste, sans les retirer de la carte. En mode équipes, la situation permet d’afficher ou de masquer chaque équipe sur la carte. Au premier affichage, le mode normal montre tous les nœuds, tant que le mode équipes n’a pas été choisi. Le survol de la carte affiche la position du curseur en bas à gauche. La fenêtre Équipes permet d’affecter une ou plusieurs balises à une équipe, de chercher une balise par nom court ou nom long, et de ne lister que les nœuds visibles sur la carte. Un clic droit sur la carte, la situation ou la liste des équipes ouvre la création d’une équipe ou la modification d’une équipe existante. Le survol d’une équipe affiche sa composition pendant 4 secondes. Une création faite par clic droit sur la carte enregistre la position lue sous le curseur. Sous 1100 pixels de large, la carte passe au-dessus de la situation, des messages et du carnet de log. Un toucher sur une équipe affiche sa composition pendant 4 secondes. Dans la fenêtre Fonds, le bouton **Valider l'archive** fixe le fond à utiliser et ferme la fenêtre de choix. Le poste reste ouvert. Hors de cette archive, la carte garde le fond France léger au lieu d’un fond gris. La fenêtre **Structure** renseigne la fiche de l’organisation qui tient le poste. **Export PDF** de la main courante reprend cet en-tête. Un clic droit sur la carte ouvre **Nouveau signalement** et enregistre la position du clic. Le même signalement apparaît sur le poste, sur la carte plein écran et sur le terminal équipe, `http://meshop.local/terrain`. Sur le mesh, chaque signalement part comme waypoint Meshtastic, avec le texte `SIG` sur le canal. Dans la fenêtre Signalements, **Envoyer tous les waypoints** renvoie les waypoints des signalements actifs sur le canal MeshOP, et la suppression des signalements désactivés. Un signalement faux ou obsolète se désactive dans cette fenêtre, ou par clic droit sur le waypoint de la carte : il quitte les cartes, et la suppression part sur le canal MeshOP.
 
 ```bash
 docker compose up -d --build
@@ -38,8 +38,10 @@ Copier `.env.example` vers `.env` avant le premier démarrage, puis renseigner l
 Le volume conserve :
 
 - les archives PMTiles préparées ;
-- la configuration ;
-- le carnet de log, les messages, les signalements et les positions du dispositif.
+- la configuration, y compris la liaison radio choisie : Ethernet ou USB ;
+- le carnet de log, les messages, les signalements et les positions du dispositif ;
+- la fiche de la structure, son logo et l’historique de ses modifications ;
+- la base SQLite, y compris les mains courantes et les en-têtes d’export.
 
 Arrêter ou mettre à jour le conteneur ne supprime pas ce volume.
 
@@ -60,9 +62,28 @@ Branchement prévu :
 
 Le firmware Meshtastic expose l’API téléphone en TCP sur le port 4403. Un seul client peut être connecté à la fois. L’application Meshtastic du téléphone doit donc être déconnectée du M7 pendant que MeshOP tient la liaison.
 
-Le conteneur Docker Desktop sous Windows joint cette adresse du réseau local. L’USB reste un mode avancé, inutile tant que l’Ethernet fonctionne.
+Le conteneur Docker Desktop sous Windows joint cette adresse du réseau local. Tant que l’Ethernet fonctionne, c’est le branchement à utiliser.
 
-Pour un dispositif, le M7 et les balises doivent partager un canal privé et une clé propre, région adaptée au pays d’emploi. Un M7 resté sur un canal public remonte le trafic communautaire, pas seulement les équipes du dispositif.
+## Nœud Meshtastic en USB
+
+Un nœud Meshtastic peut être joint en USB à la place de la passerelle Ethernet. La trame est la même API téléphone, à 115200 bauds. Un seul client tient la liaison : déconnecter l’application Meshtastic du téléphone ou du PC avant de connecter MeshOP.
+
+1. Brancher le nœud, antennes montées.
+2. Rendre le port série visible par le conteneur. Sur Linux, joindre le fichier `docker-compose.usb.yml`. Le périphérique indiqué doit exister, sinon Docker refuse le démarrage. Par défaut, ce fichier mappe `/dev/ttyUSB0`. La variable `MESHOP_USB_DEVICE` permet de viser `/dev/ttyACM0`.
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.usb.yml up -d --build
+```
+
+```bash
+MESHOP_USB_DEVICE=/dev/ttyACM0 docker compose -f docker-compose.yml -f docker-compose.usb.yml up -d
+```
+
+3. Dans la fenêtre **Passerelle**, choisir **USB**, indiquer le port, puis **Connecter le nœud**. Le port peut être choisi dans la liste, ou saisi s’il n’apparaît pas encore, par exemple `/dev/ttyUSB0`.
+
+Sous Windows, Docker Desktop ne transmet pas toujours un port COM au conteneur. Dans ce cas, garder le ThinkNode M7 en Ethernet. L’USB reste utilisable seulement si le port apparaît dans le conteneur, par exemple `/dev/ttyUSB0`. Le fichier `docker-compose.yml` seul, sans le fichier USB, reste le démarrage prévu pour l’Ethernet.
+
+Pour un dispositif, le nœud passerelle et les balises doivent partager un canal privé et une clé propre, région adaptée au pays d’emploi. Un nœud resté sur un canal public remonte le trafic communautaire, pas seulement les équipes du dispositif.
 
 ## Réseau local
 
@@ -82,7 +103,7 @@ Le détail est dans [CARTOGRAPHIE.md](CARTOGRAPHIE.md).
 
 - La carte France s’affiche sans Internet.
 - La zone du dispositif s’affiche au zoom utile.
-- Le ThinkNode M7 est vu par le poste, avec son firmware.
+- Le nœud passerelle, M7 en Ethernet ou nœud USB, est vu par le poste, avec son firmware.
 - Une position de test apparaît avec une heure et une fraîcheur.
 - Un message court part du PC vers le mesh.
 - Un signalement lancé par clic droit apparaît sur la carte, avec la position du clic.

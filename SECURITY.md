@@ -14,6 +14,7 @@ Sont dans le périmètre :
 
 - l’accès au poste web sur le réseau local ;
 - la séparation entre réseau du dispositif et services publics ;
+- la liaison locale vers le nœud passerelle, Ethernet ou USB ;
 - la conservation des journaux et des traces ;
 - l’extraction cartographique, qui ne doit pas exposer le poste vers Internet au-delà du téléchargement demandé ;
 - les secrets de canal radio et les mots de passe du broker local.

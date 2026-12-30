@@ -36,7 +36,9 @@ function renderNodeTable(target, rows) {
     const visible = teams.filter((team) => {
       const members = (team.nodes || []).map((node) => `${node.short_name || ""} ${node.long_name || ""} ${node.node_id || ""}`).join(" ");
       const hay = `${team.name} ${team.status} ${members}`.toLowerCase();
-      return !filter || hay.includes(filter);
+      if (filter && !hay.includes(filter)) return false;
+      if (MeshOP.hideStaleNodes() && MeshOP.teamIsStale(team)) return false;
+      return true;
     });
     if (!visible.length) {
       target.innerHTML = `<p class="window-note">${teams.length ? "Aucune équipe ne correspond au filtre." : "Aucune équipe constituée."}</p>`;
@@ -61,7 +63,9 @@ function renderNodeTable(target, rows) {
   }
   const visible = rows.filter((node) => {
     const hay = `${node.team_name || ""} ${node.short_name || ""} ${node.long_name || ""} ${node.node_id}`.toLowerCase();
-    return !filter || hay.includes(filter);
+    if (filter && !hay.includes(filter)) return false;
+    if (MeshOP.hideStaleNodes() && MeshOP.nodeIsStale(node)) return false;
+    return true;
   });
   if (!visible.length) {
     target.innerHTML = `<p class="window-note">${rows.length ? "Aucun nœud ne correspond au filtre." : "Aucun nœud reçu pour l'instant."}</p>`;
@@ -176,6 +180,9 @@ document.getElementById("operation-name").addEventListener("change", async () =>
 });
 
 nodeFilter.addEventListener("input", () => renderNodeTable(document.getElementById("node-table"), nodes));
+MeshOP.bindHideStale(document.getElementById("hide-stale-nodes"), () => {
+  renderNodeTable(document.getElementById("node-table"), nodes);
+});
 
 document.getElementById("message-form").addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -250,6 +257,10 @@ MeshOP.subscribe(async (message) => {
   if (message.type === "team-visibility") {
     renderNodeTable(document.getElementById("node-table"), nodes);
     if (MapView.state.map) MapView.refreshNodes();
+  }
+  if (message.type === "hide-stale") {
+    MeshOP.paintHideStale(document.getElementById("hide-stale-nodes"));
+    renderNodeTable(document.getElementById("node-table"), nodes);
   }
 });
 

@@ -6,9 +6,11 @@
   <title>MeshOP — Carte</title>
   <link rel="stylesheet" href="/vendor/maplibre-gl.css">
   <link rel="stylesheet" href="/css/app.css">
+  <script src="/js/theme.js"></script>
 </head>
 <body>
   <div class="page-map">
+    <div id="exercice-banner" class="exercice-banner" hidden>EXERCICE — ne pas confondre avec une opération réelle</div>
     <header class="banner">
       <div class="brand">
         <strong>MeshOP</strong>
@@ -17,6 +19,7 @@
       <span></span>
       <time id="clock" class="clock"></time>
       <div class="lamps">
+        <button type="button" class="theme-toggle" data-theme-toggle>Mode nuit</button>
         <span id="map-status" class="lamp">Carte</span>
         <span id="gateway-status" class="lamp">M7</span>
         <span id="broker-status" class="lamp">Broker</span>

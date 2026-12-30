@@ -24,6 +24,8 @@ Le port MQTT 1884 évite 1883, déjà pris sur cette machine par un autre broker
 
 Le M7 n’est pas publié par Docker. Le conteneur ouvre lui-même `adresse-du-M7:4403`. Un seul client TCP peut tenir cette liaison.
 
+Un nœud Meshtastic en USB n’utilise pas de port TCP. Le conteneur ouvre le périphérique série, souvent `/dev/ttyUSB0` ou `/dev/ttyACM0` dans le conteneur Linux, à 115200 bauds. Ce périphérique doit être mappé, par exemple avec `docker-compose.usb.yml`. Sous Windows, un port COM n’est utilisable que s’il apparaît ainsi dans le conteneur.
+
 ## Ports volontairement absents
 
 - Pas de MQTT public Meshtastic.

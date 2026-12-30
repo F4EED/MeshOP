@@ -5,9 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>MeshOP</title>
   <link rel="stylesheet" href="/css/app.css">
+  <script src="/js/theme.js"></script>
 </head>
 <body>
   <div class="page-window">
+    <div id="exercice-banner" class="exercice-banner" hidden>EXERCICE — ne pas confondre avec une opération réelle</div>
     <header class="banner">
       <div class="brand">
         <strong>MeshOP</strong>
@@ -16,6 +18,7 @@
       <span id="operation-label">Dispositif</span>
       <time id="clock" class="clock"></time>
       <div class="lamps">
+        <button type="button" class="theme-toggle" data-theme-toggle>Mode nuit</button>
         <span id="map-status" class="lamp">Carte</span>
         <span id="gateway-status" class="lamp">M7</span>
         <span id="broker-status" class="lamp">Broker</span>
@@ -45,6 +48,7 @@
   <script src="/js/team-menu.js"></script>
   <script src="/js/courante.js"></script>
   <script src="/js/activations.js"></script>
+  <script src="/js/structure.js"></script>
   <script src="/js/fenetre.js"></script>
 </body>
 </html>

@@ -4,11 +4,12 @@ from __future__ import annotations
 
 from typing import Any, Callable
 
-from fastapi import APIRouter, HTTPException, Query
-from fastapi.responses import Response
+from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 
 from meshop.courante import Courante
+from meshop.structure import TYPES_STRUCTURE
 
 
 class OperationIn(BaseModel):
@@ -147,6 +148,22 @@ class StockIn(BaseModel):
     motif: str = ""
 
 
+class StructureIn(BaseModel):
+    nom_officiel: str = Field(min_length=1, max_length=160)
+    nom_court: str = ""
+    type_structure: str = "AUTRE"
+    adresse: str = ""
+    telephone: str = ""
+    courriel: str = ""
+    site_web: str = ""
+    siren: str = ""
+    rna: str = ""
+    agrement: str = ""
+    fonction_signataire: str = ""
+    mention_diffusion: str = ""
+    motif: str = Field(min_length=1, max_length=500)
+
+
 class CountIn(BaseModel):
     personnes: int
     site_id: int | None = None
@@ -211,6 +228,7 @@ def build_router(courante: Courante, emit: Callable[[str, Any], None]) -> APIRou
         auteur_id: int | None = None,
         depuis: str | None = None,
         jusqua: str | None = None,
+        consultation: int | None = None,
     ) -> list[dict[str, Any]]:
         return call(lambda: courante.list_entries({
             "operation_id": operation_id,
@@ -223,6 +241,7 @@ def build_router(courante: Courante, emit: Callable[[str, Any], None]) -> APIRou
             "auteur_id": auteur_id,
             "depuis": depuis,
             "jusqua": jusqua,
+            "consultation": consultation,
         }))
 
     @router.post("/api/courante")
@@ -252,6 +271,60 @@ def build_router(courante: Courante, emit: Callable[[str, Any], None]) -> APIRou
             media_type="text/csv; charset=utf-8",
             headers={"Content-Disposition": "attachment; filename=main-courante.csv"},
         )
+
+    @router.get("/api/courante/export.pdf")
+    def export_pdf(
+        operation_id: int | None = None,
+        q: str | None = None,
+        categorie: str | None = None,
+        priorite: str | None = None,
+        statut: str | None = None,
+    ) -> Response:
+        try:
+            content = courante.export_pdf({
+                "operation_id": operation_id,
+                "q": q,
+                "categorie": categorie,
+                "priorite": priorite,
+                "statut": statut,
+            })
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return Response(
+            content=content,
+            media_type="application/pdf",
+            headers={"Content-Disposition": "attachment; filename=main-courante.pdf"},
+        )
+
+    @router.get("/api/structure")
+    def structure() -> dict[str, Any]:
+        return call(lambda: courante.structure.get(log_consultation=True))
+
+    @router.get("/api/structure/historique")
+    def structure_history() -> list[dict[str, Any]]:
+        return call(courante.structure.historique)
+
+    @router.get("/api/structure/types")
+    def structure_types() -> list[str]:
+        return list(TYPES_STRUCTURE)
+
+    @router.post("/api/structure")
+    def update_structure(payload: StructureIn) -> dict[str, Any]:
+        return call(lambda: courante.structure.update(payload.model_dump()), "structure")
+
+    @router.get("/api/structure/logo")
+    def structure_logo() -> FileResponse:
+        path = courante.structure.logo_path()
+        if path is None:
+            raise HTTPException(status_code=404, detail="Aucun logo enregistré")
+        media = {".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp"}.get(path.suffix, "application/octet-stream")
+        return FileResponse(path, media_type=media)
+
+    @router.post("/api/structure/logo")
+    async def save_structure_logo(request: Request, motif: str = Query(min_length=1, max_length=500)) -> dict[str, Any]:
+        content = await request.body()
+        content_type = request.headers.get("content-type", "")
+        return call(lambda: courante.structure.save_logo(content, content_type, motif), "structure")
 
     @router.get("/api/courante/{entry_id}")
     def entry(entry_id: int) -> dict[str, Any]:

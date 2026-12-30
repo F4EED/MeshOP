@@ -4,6 +4,7 @@ const MeshOP = (() => {
   const DETACHED_KEY = "meshop.mapDetached";
   const SCOPE_KEY = "meshop.nodeScope";
   const HIDDEN_TEAMS_KEY = "meshop.hiddenTeams";
+  const HIDE_STALE_KEY = "meshop.hideStaleNodes";
   const TEAM_STATUSES = ["disponible", "en route", "sur zone", "besoin d'aide", "intervention"];
   const WINDOWS = {
     carte: { url: "/carte", name: "meshop-carte", features: "popup=yes,width=1440,height=900" },
@@ -16,6 +17,7 @@ const MeshOP = (() => {
     passerelle: { url: "/fenetre/passerelle", name: "meshop-passerelle", features: "popup=yes,width=480,height=640" },
     fonds: { url: "/fenetre/fonds", name: "meshop-fonds", features: "popup=yes,width=480,height=560" },
     signalements: { url: "/fenetre/signalements", name: "meshop-signalements", features: "popup=yes,width=860,height=720" },
+    structure: { url: "/fenetre/structure", name: "meshop-structure", features: "popup=yes,width=820,height=860" },
     terrain: { url: "/terrain", name: "meshop-terrain", features: "popup=yes,width=1280,height=860" },
     settings: { url: "/settings", name: "meshop-settings", features: "popup=yes,width=980,height=820" },
   };
@@ -166,6 +168,36 @@ const MeshOP = (() => {
     });
   }
 
+  function hideStaleNodes() {
+    return localStorage.getItem(HIDE_STALE_KEY) === "1";
+  }
+
+  function setHideStaleNodes(hide) {
+    localStorage.setItem(HIDE_STALE_KEY, hide ? "1" : "0");
+    publish({ type: "hide-stale", hide: Boolean(hide) });
+  }
+
+  function nodeIsStale(node) {
+    return freshness(node.last_heard || node.updated_at)[0] === "stale";
+  }
+
+  function teamIsStale(team) {
+    return freshness(team.last_heard)[0] === "stale";
+  }
+
+  function bindHideStale(checkbox, onChange) {
+    if (!checkbox) return;
+    checkbox.checked = hideStaleNodes();
+    checkbox.addEventListener("change", () => {
+      setHideStaleNodes(checkbox.checked);
+      if (onChange) onChange();
+    });
+  }
+
+  function paintHideStale(checkbox) {
+    if (checkbox) checkbox.checked = hideStaleNodes();
+  }
+
   function visibleNodes(nodes) {
     if (nodeScope() !== "teams") return nodes;
     return nodes.filter((node) => node.team_id && teamShown(node.team_id));
@@ -305,9 +337,12 @@ const MeshOP = (() => {
   }
 
   async function paintStatus(status) {
+    const usb = status.gateway.link === "usb" || status.config.gateway_link === "usb";
     setLamp(
       document.getElementById("gateway-status"),
-      status.gateway.state === "connected" ? "M7 connecté" : "M7 hors liaison",
+      status.gateway.state === "connected"
+        ? (usb ? "Nœud USB connecté" : "M7 connecté")
+        : (usb ? "Nœud USB hors liaison" : "M7 hors liaison"),
       status.gateway.state === "connected" ? "ok" : status.gateway.state === "error" ? "bad" : "warn",
     );
     setLamp(
@@ -329,6 +364,11 @@ const MeshOP = (() => {
     document.querySelectorAll(".app-version").forEach((element) => {
       element.textContent = status.version ? `MeshOP ${status.version}` : "MeshOP";
     });
+    const exercice = document.getElementById("exercice-banner");
+    if (exercice) {
+      const current = status.operation || {};
+      exercice.hidden = current.type_operation !== "EXERCICE";
+    }
     return status;
   }
 
@@ -348,6 +388,12 @@ const MeshOP = (() => {
     setMapDetached,
     nodeScope,
     setNodeScope,
+    hideStaleNodes,
+    setHideStaleNodes,
+    nodeIsStale,
+    teamIsStale,
+    bindHideStale,
+    paintHideStale,
     teamShown,
     setTeamShown,
     teamVisibilityButton,

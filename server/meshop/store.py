@@ -46,6 +46,8 @@ class Store:
             "gateway_model": "Elecrow ThinkNode M7",
             "gateway_host": "",
             "gateway_port": 4403,
+            "gateway_link": "tcp",
+            "gateway_serial": "",
             "radio_channel_name": "MeshOP-sign",
         }
 
@@ -53,12 +55,19 @@ class Store:
         with self._lock:
             if not self.config_path.exists():
                 return self.default_config()
-            return json.loads(self.config_path.read_text(encoding="utf-8"))
+            saved = json.loads(self.config_path.read_text(encoding="utf-8"))
+            merged = self.default_config()
+            merged.update(saved)
+            merged["gateway_link"] = "usb" if str(merged.get("gateway_link") or "").strip().lower() == "usb" else "tcp"
+            merged["gateway_serial"] = str(merged.get("gateway_serial") or "").strip()
+            return merged
 
     def write_config(self, config: dict[str, Any]) -> dict[str, Any]:
         merged = self.default_config()
         merged.update({key: config[key] for key in merged if key in config})
-        merged["gateway_model"] = "Elecrow ThinkNode M7"
+        merged["gateway_link"] = "usb" if str(merged.get("gateway_link") or "").strip().lower() == "usb" else "tcp"
+        merged["gateway_serial"] = str(merged.get("gateway_serial") or "").strip()
+        merged["gateway_model"] = "Nœud Meshtastic" if merged["gateway_link"] == "usb" else "Elecrow ThinkNode M7"
         merged["gateway_port"] = int(merged.get("gateway_port") or 4403)
         merged["gateway_host"] = str(merged.get("gateway_host") or "").strip()
         merged["operation_name"] = str(merged.get("operation_name") or "Dispositif").strip() or "Dispositif"

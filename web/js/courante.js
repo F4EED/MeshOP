@@ -27,7 +27,7 @@ const Courante = (() => {
         <td>${row.numero}</td>
         <td>${MeshOP.escapeHtml(MeshOP.formatWhen(row.date_fait))}</td>
         <td>${MeshOP.escapeHtml(priorityLabel(row.priorite))}</td>
-        <td title="${MeshOP.escapeHtml(row.description)}">${MeshOP.escapeHtml(faitLabel(row))}</td>
+        <td title="${MeshOP.escapeHtml(row.description)}">${MeshOP.escapeHtml(faitLabel(row))}${MeshOP.escapeHtml(correctionNote(row))}</td>
       </tr>`).join("")}</tbody>
     </table>`;
   }
@@ -37,6 +37,16 @@ const Courante = (() => {
     const description = row.description || "";
     if (!description || description === titre) return titre;
     return `${titre} · ${description}`;
+  }
+
+  function correctionNote(row) {
+    if (row.correction_de_numero) {
+      return ` · corrige le n° ${row.correction_de_numero}${row.motif_correction ? ` (${row.motif_correction})` : ""}`;
+    }
+    if (row.corrige_par && row.corrige_par.length) {
+      return ` · corrigé par le n° ${row.corrige_par.join(", ")}`;
+    }
+    return "";
   }
 
   async function loadCategories() {
@@ -70,7 +80,9 @@ const Courante = (() => {
           </select>
           <button type="submit">Filtrer</button>
           <a class="button" id="courante-export" href="/api/courante/export.csv">Export CSV</a>
+          <a class="button" id="courante-export-pdf" href="/api/courante/export.pdf">Export PDF</a>
         </form>
+        <p class="help">Des faits, pas de jugement ni de diagnostic. Une correction ajoute une nouvelle ligne ; l’entrée d’origine reste visible.</p>
         <form id="courante-entry" class="courante-entry">
           <label>Catégorie <select id="entry-cat"></select></label>
           <label>Priorité
@@ -134,19 +146,26 @@ const Courante = (() => {
     if (query) params.set("q", query);
     if (categorie) params.set("categorie", categorie);
     if (priorite) params.set("priorite", priorite);
+    const firstView = !document.getElementById("courante-window-table")?.dataset.seen;
+    if (firstView) params.set("consultation", "1");
     const rows = await MeshOP.api(`/api/courante?${params.toString()}`);
     const exportLink = document.getElementById("courante-export");
-    if (exportLink) exportLink.href = `/api/courante/export.csv?${params.toString()}`;
+    const exportPdf = document.getElementById("courante-export-pdf");
+    const exportParams = new URLSearchParams(params);
+    exportParams.delete("consultation");
+    if (exportLink) exportLink.href = `/api/courante/export.csv?${exportParams.toString()}`;
+    if (exportPdf) exportPdf.href = `/api/courante/export.pdf?${exportParams.toString()}`;
     const target = document.getElementById("courante-window-table");
+    target.dataset.seen = "1";
     target.innerHTML = rows.length ? `<table>
       <thead><tr><th>N°</th><th>Heure</th><th>Cat.</th><th>Priorité</th><th>Origine</th><th>Fait</th><th></th></tr></thead>
-      <tbody>${rows.slice().reverse().map((row) => `<tr class="${rowClass(row)}">
+      <tbody>${rows.slice().reverse().map((row) => `<tr class="${rowClass(row)} ${row.corrige_par?.length ? "entree-corrigee" : ""}">
         <td>${row.numero}</td>
         <td>${MeshOP.escapeHtml(MeshOP.formatWhen(row.date_fait))}</td>
         <td>${MeshOP.escapeHtml(row.categorie)}</td>
         <td>${MeshOP.escapeHtml(priorityLabel(row.priorite))}</td>
         <td>${MeshOP.escapeHtml(row.origine_type)}</td>
-        <td title="${MeshOP.escapeHtml(row.description)}">${MeshOP.escapeHtml(faitLabel(row))}</td>
+        <td title="${MeshOP.escapeHtml(row.description)}">${MeshOP.escapeHtml(faitLabel(row) + correctionNote(row))}</td>
         <td><button type="button" data-correct="${row.id}">Corriger</button></td>
       </tr>`).join("")}</tbody>
     </table>` : `<p class="window-note">Main courante vide.</p>`;
@@ -229,6 +248,7 @@ const Courante = (() => {
         </select>
         <button type="submit">Filtrer</button>
         <a class="button" id="courante-export" href="/api/courante/export.csv">Export CSV</a>
+        <a class="button" id="courante-export-pdf" href="/api/courante/export.pdf">Export PDF</a>
       </form>
       <form id="courante-entry" class="courante-entry">
         <label>Heure du fait <input id="entry-fait" type="datetime-local"></label>
@@ -271,7 +291,9 @@ const Courante = (() => {
     if (priorite) params.set("priorite", priorite);
     const rows = await MeshOP.api(`/api/courante?${params.toString()}`);
     const exportLink = document.getElementById("courante-export");
+    const exportPdf = document.getElementById("courante-export-pdf");
     if (exportLink) exportLink.href = `/api/courante/export.csv?${params.toString()}`;
+    if (exportPdf) exportPdf.href = `/api/courante/export.pdf?${params.toString()}`;
     const target = document.getElementById("courante-table");
     target.innerHTML = rows.length ? `<table>
       <thead><tr><th>N°</th><th>Fait</th><th>Saisie</th><th>Cat.</th><th>Priorité</th><th>Titre</th><th>Auteur</th><th></th></tr></thead>
@@ -281,7 +303,7 @@ const Courante = (() => {
         <td>${MeshOP.escapeHtml(MeshOP.formatWhen(row.date_saisie))}</td>
         <td>${MeshOP.escapeHtml(row.categorie)}</td>
         <td>${MeshOP.escapeHtml(priorityLabel(row.priorite))}</td>
-        <td title="${MeshOP.escapeHtml(row.description)}">${MeshOP.escapeHtml(row.titre)}</td>
+        <td title="${MeshOP.escapeHtml(row.description)}">${MeshOP.escapeHtml(row.titre + correctionNote(row))}</td>
         <td>${MeshOP.escapeHtml(row.auteur)}</td>
         <td><button type="button" data-correct="${row.id}">Corriger</button></td>
       </tr>`).join("")}</tbody>

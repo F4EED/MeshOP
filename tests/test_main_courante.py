@@ -209,9 +209,16 @@ class MainCouranteTests(unittest.TestCase):
         })
         kept = self.courante.get_entry(original["id"])
         self.assertEqual(kept["description"], "12 secouristes")
+        self.assertEqual(kept["titre"], "Effectif")
         self.assertEqual(correction["correction_de_id"], original["id"])
         self.assertEqual(correction["motif_correction"], "Erreur de comptage")
         self.assertTrue(any(link["type_lien"] == "CORRECTION_DE" for link in correction["liens"]))
+        listed = {row["id"]: row for row in self.courante.list_entries()}
+        self.assertIn(original["id"], listed)
+        self.assertIn(correction["id"], listed)
+        self.assertEqual(listed[original["id"]]["description"], "12 secouristes")
+        self.assertEqual(listed[original["id"]]["corrige_par"], [correction["numero"]])
+        self.assertEqual(listed[correction["id"]]["correction_de_numero"], original["numero"])
 
     def test_17_recherche(self) -> None:
         self.courante.create_entry({"titre": "Pluie", "description": "Averse sur le site", "categorie": "MET", "priorite": "URGENTE"})
@@ -225,6 +232,7 @@ class MainCouranteTests(unittest.TestCase):
         content = self.courante.export_csv()
         self.assertIn("numero;date_fait", content)
         self.assertIn("Export", content)
+        self.assertIn("numero;date_fait", content)
         audit = sqlite3.connect(self.store.db_path)
         try:
             count = audit.execute("SELECT COUNT(*) FROM audit_evenements WHERE action = 'EXPORT'").fetchone()[0]
@@ -268,6 +276,101 @@ class MainCouranteTests(unittest.TestCase):
     def test_suppression_refusee(self) -> None:
         with self.assertRaises(ValueError):
             self.courante.refuse_delete()
+
+    def test_export_pdf_et_entete(self) -> None:
+        original = self.courante.create_entry({
+            "titre": "Effectif",
+            "description": "12 secouristes",
+            "categorie": "RH",
+        })
+        self.courante.correct_entry(original["id"], {
+            "motif": "Erreur de comptage",
+            "description": "14 secouristes",
+        })
+        self.courante.structure.update({
+            "nom_officiel": "Association d'essai",
+            "nom_court": "Essai",
+            "type_structure": "AASC",
+            "adresse": "1 rue du Stade",
+            "telephone": "0477000000",
+            "courriel": "contact@example.org",
+            "mention_diffusion": "Diffusion interne",
+            "motif": "Renseignement de la fiche",
+        })
+        pdf = self.courante.export_pdf()
+        self.assertTrue(pdf.startswith(b"%PDF-1.4"))
+        self.assertIn(b"12 secouristes", pdf)
+        self.assertIn(b"14 secouristes", pdf)
+        self.assertIn(b"Association d'essai", pdf)
+        csv_text = self.courante.export_csv()
+        self.assertIn("12 secouristes", csv_text)
+        self.assertIn("14 secouristes", csv_text)
+        self.assertIn("corrige", csv_text.lower() + "correction")
+        audit = sqlite3.connect(self.store.db_path)
+        try:
+            headers = audit.execute("SELECT COUNT(*) FROM documents_entetes").fetchone()[0]
+            exports = audit.execute("SELECT COUNT(*) FROM audit_evenements WHERE action = 'EXPORT'").fetchone()[0]
+        finally:
+            audit.close()
+        self.assertGreaterEqual(headers, 1)
+        self.assertGreaterEqual(exports, 2)
+
+    def test_structure_migration_et_trace(self) -> None:
+        fiche = self.courante.structure.get()
+        self.assertEqual(fiche["nom_officiel"], "Structure locale")
+        self.assertEqual(fiche["type_structure"], "AUTRE")
+        with self.assertRaises(ValueError):
+            self.courante.structure.update({
+                "nom_officiel": "Collectivité d'essai",
+                "type_structure": "COLLECTIVITE",
+                "siren": "123",
+                "motif": "SIREN incomplet",
+            })
+        updated = self.courante.structure.update({
+            "nom_officiel": "Collectivité d'essai",
+            "nom_court": "Commune",
+            "type_structure": "COLLECTIVITE",
+            "siren": "123456789",
+            "fonction_signataire": "Maire",
+            "motif": "Première saisie",
+        })
+        self.assertEqual(updated["nom_court"], "Commune")
+        history = self.courante.structure.historique()
+        champs = {row["champ"] for row in history}
+        self.assertIn("nom_officiel", champs)
+        self.assertIn("siren", champs)
+        logo = self.courante.structure.save_logo(b"\x89PNG\r\n\x1a\nfake", "image/png", "Ajout du logo")
+        self.assertTrue(logo["logo"])
+        self.assertTrue(self.courante.structure.logo_path().is_file())
+
+    def test_migration_structure_depuis_v1(self) -> None:
+        from meshop.courante_schema import SCHEMA_V1, apply_migrations, _seed
+
+        folder = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        db_path = Path(folder.name) / "ancienne.sqlite"
+        conn = sqlite3.connect(db_path)
+        try:
+            conn.executescript(SCHEMA_V1)
+            _seed(conn, "Dispositif")
+            conn.execute(
+                "INSERT INTO schema_migrations (version, applied_at) VALUES (1, '2026-12-22T00:00:00+00:00')"
+            )
+            conn.execute("UPDATE organisations SET nom = 'Ancienne structure' WHERE id = 1")
+            conn.commit()
+            apply_migrations(conn, "Dispositif")
+            conn.commit()
+            row = conn.execute(
+                "SELECT nom, nom_officiel, nom_court, type_structure FROM organisations WHERE id = 1"
+            ).fetchone()
+            version = conn.execute("SELECT version FROM schema_migrations WHERE version = 2").fetchone()
+        finally:
+            conn.close()
+            folder.cleanup()
+        self.assertEqual(row[0], "Ancienne structure")
+        self.assertEqual(row[1], "Ancienne structure")
+        self.assertEqual(row[2], "Ancienne structure")
+        self.assertEqual(row[3], "AUTRE")
+        self.assertIsNotNone(version)
 
     def test_stock_negatif_refuse(self) -> None:
         article = self.courante.create_article("Eau")
@@ -349,6 +452,14 @@ class HttpCouranteTests(unittest.TestCase):
         teams = urllib.request.Request(f"http://127.0.0.1:{self.port}/api/teams")
         with opener.open(teams, timeout=5) as response:
             self.assertEqual(response.status, 200)
+        with self.assertRaises(urllib.error.HTTPError) as structure_denied:
+            urllib.request.urlopen(f"http://127.0.0.1:{self.port}/api/structure", timeout=5)
+        self.assertEqual(structure_denied.exception.code, 401)
+        with opener.open(f"http://127.0.0.1:{self.port}/api/structure", timeout=5) as response:
+            self.assertEqual(response.status, 200)
+        with opener.open(f"http://127.0.0.1:{self.port}/api/courante/export.pdf", timeout=5) as response:
+            self.assertEqual(response.status, 200)
+            self.assertEqual(response.headers.get_content_type(), "application/pdf")
 
 
 if __name__ == "__main__":

@@ -12,7 +12,7 @@ La facilité de mise en œuvre se mesure au temps qu’un non-spécialiste met �
 
 ## Radio
 
-- un Elecrow ThinkNode M7 Meshtastic, antennes montées, RJ45 vers le réseau du PC, alimentation USB ou PoE 802.3af ;
+- un Elecrow ThinkNode M7 Meshtastic, antennes montées, RJ45 vers le réseau du PC, alimentation USB ou PoE 802.3af ; un nœud Meshtastic branché en USB au PC peut tenir ce rôle si l’Ethernet n’est pas disponible et si le port série est visible par MeshOP ;
 - une ou plusieurs balises par équipe, selon le nombre de porteurs ou de véhicules ;
 - un ou deux relais si le site coupe les liaisons directes ;
 - des batteries chargées, et un câble de recharge ;
@@ -33,7 +33,7 @@ Les balises sont flashées avec le firmware officiel, région France, canal priv
 1. Charger les batteries.
 2. Vérifier que chaque balise rejoint le canal privé.
 3. Préparer la zone cartographique tant qu’Internet est disponible.
-4. Démarrer le PC, ouvrir la carte, contrôler une position.
+4. Démarrer le PC, ouvrir la carte, contrôler une position. Brancher la passerelle en Ethernet, ou le nœud USB si c’est le branchement retenu.
 5. Faire un message aller-retour.
 6. Noter l’heure de départ dans le carnet de log.
 

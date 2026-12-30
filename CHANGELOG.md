@@ -3,18 +3,26 @@
 Le format suit l’idée de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 Le numéro de version est celui du fichier `VERSION`. Une version publiée porte l’étiquette Git `v` suivie de ce numéro.
 
-## [Non publié]
+## [0.3.0] - 2026-12-30
 
 ### Ajouté
 
+- Poste : le bouton **Mode nuit** / **Mode jour** bascule l’affichage. Le choix est conservé dans le navigateur et suivi par les autres fenêtres MeshOP.
+- Situation des nœuds : la case **Cacher les nœuds à l’état périmé** retire de la liste les nœuds, ou les équipes, dont l’état est périmé, y compris « jamais entendu ». La carte n’est pas filtrée par cette case.
+- Passerelle : un nœud Meshtastic peut être joint en USB, à la place de la passerelle Ethernet. Le branchement par défaut reste le ThinkNode M7 en TCP, port 4403. Le fichier `docker-compose.usb.yml` mappe le port série lorsque le périphérique est visible par Docker.
+- Documentation : README, installation, architecture, emploi, radio, kit, ports et feuille de route décrivent le mode jour/nuit, le filtre des nœuds périmés et la liaison USB.
 - README : copies d’écran du poste, de la carte, des équipes, des signalements, des messages, des activations, de la main courante, du carnet de log et du terminal équipe.
 - Activations : la fenêtre **Activations** crée un DPS, une activation ou un exercice, l’ouvre au poste, et tient la main courante propre à cette opération. Les faits d’une opération ne se mélangent pas avec ceux d’une autre. Le dispositif déjà en cours reste listé.
 - Main courante : le bouton **Main courante** ouvre la chronologie de l’opération courante. Ce n’est pas le carnet de log.
 - Main courante : chaque message Mesh entrant ou sortant, et chaque signalement entrant, sortant ou désactivé, y est inscrit automatiquement. Un signalement reçu sans position y figure aussi. Les messages déjà stockés, notamment les envois du poste, sont repris s’ils n’y figuraient pas encore.
+- Structure : la fenêtre **Structure** tient la fiche de la structure gestionnaire (noms, type, logo local, adresse, contacts de la structure, identifiants facultatifs, fonction signataire, mention de diffusion). Chaque modification exige un motif et reste dans l’historique.
+- Main courante : **Export PDF** produit la chronologie hors ligne, avec l’en-tête de la structure en vigueur au moment de l’export. L’en-tête est conservé.
+- Un bandeau **EXERCICE** s’affiche en permanence lorsque l’opération ouverte au poste est un exercice.
 
 ### Modifié
 
 - La page actuelle de suivi horodaté s’appelle **Carnet de log**. Le bouton, le panneau du poste et la fenêtre détachée portent ce nom. La route `/fenetre/journal` et l’API `/api/journal` restent inchangées.
+- Main courante : une correction ajoute une nouvelle entrée horodatée. L’entrée d’origine reste visible, avec le renvoi vers la correction. L’export CSV reprend l’originale et la correction.
 
 ## [0.2.0] - 2026-12-22
 

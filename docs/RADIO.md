@@ -16,7 +16,7 @@ En France, le réglage communautaire courant, côté Gaulix, est Long Moderate :
 
 La plupart des nœuds peuvent relayer. Une position peut être diffusée régulièrement. La remontée vers le PC passe par une passerelle Meshtastic. MeshOP envoie les waypoints et le texte de position sur le canal choisi dans la page de paramétrage du nœud. Par défaut, ce canal s’appelle `MeshOP-sign`. Les messages du poste restent sur le canal principal, sauf ce texte de signalement.
 
-Le branchement par défaut est un Elecrow ThinkNode M7, version Meshtastic, joint en Ethernet. Le PC ouvre l’API téléphone en TCP sur le port 4403. Un seul client tient cette liaison. Le Wi-Fi du M7 reste possible, mais le RJ45 est le mode prévu pour le poste. Voir [INSTALLATION.md](INSTALLATION.md).
+Le branchement par défaut est un Elecrow ThinkNode M7, version Meshtastic, joint en Ethernet. Le PC ouvre l’API téléphone en TCP sur le port 4403. Un nœud Meshtastic peut aussi être joint en USB, à la place de cette passerelle : même API, port série à 115200 bauds. Un seul client tient la liaison. Le Wi-Fi du M7 reste possible, mais le RJ45 est le mode prévu pour le poste. Voir [INSTALLATION.md](INSTALLATION.md).
 
 ## MeshCore
 

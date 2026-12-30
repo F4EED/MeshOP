@@ -4,7 +4,7 @@ MeshOP est un poste de commandement open source pour la gestion d’événement,
 
 Le logiciel reste utilisable quand le réseau mobile sature ou disparaît. Les positions et les messages courts circulent alors par un réseau radio maillé. Le poste PC fonctionne en local, dans un navigateur.
 
-**État actuel : version 0.2.0.** Le conteneur ouvre la carte, les activations, leur main courante, le carnet de log, les équipes d’intervention, les signalements, et se branche sur une passerelle Elecrow ThinkNode M7 en Ethernet. Le bouton **Main courante** ouvre la chronologie de l’opération courante. Les messages Mesh et les signalements, entrants ou sortants, l’alimentent automatiquement. Le numéro de version est dans le fichier `VERSION` et s’affiche dans la barre d’état du poste.
+**État actuel : version 0.3.0.** Le conteneur ouvre la carte, les activations, leur main courante, le carnet de log, les équipes d’intervention, les signalements, et se branche sur une passerelle Elecrow ThinkNode M7 en Ethernet. Un nœud Meshtastic peut aussi être joint en USB, à la place de cette passerelle. Le bouton **Mode nuit** assombrit le poste. Dans la situation, la case **Cacher les nœuds à l’état périmé** retire ces nœuds de la liste. Le bouton **Main courante** ouvre la chronologie de l’opération courante. Les messages Mesh et les signalements, entrants ou sortants, l’alimentent automatiquement. Le bouton **Structure** ouvre la fiche de la structure gestionnaire. Une correction de main courante ajoute une nouvelle ligne et laisse l’originale visible. La chronologie s’exporte en CSV et en PDF, avec l’en-tête de la structure. Le numéro de version est dans le fichier `VERSION` et s’affiche dans la barre d’état du poste.
 
 ## Copies d’écran
 
@@ -77,7 +77,7 @@ Le vocabulaire de l’interface est celui du secours : équipe, disponible, sur 
 - Les cartes et les données d’événement vivent dans un volume, à côté de l’image.
 - Un fond France léger est disponible hors ligne dès le premier démarrage.
 - Le détail cartographique se prépare quand Internet est disponible, au format PMTiles.
-- La passerelle radio par défaut est un Elecrow ThinkNode M7 Meshtastic, joint en RJ45.
+- La passerelle radio par défaut est un Elecrow ThinkNode M7 Meshtastic, joint en RJ45. Un nœud Meshtastic branché en USB peut tenir ce rôle à la place.
 - Meshtastic est le premier transport. MeshCore vient ensuite. APRS et LoRa APRS restent optionnels et soumis à la licence radioamateur pour l’émission.
 - Le réseau d’un dispositif est privé : canal dédié et clé propre.
 - La première version suit des moyens et des événements. Elle ne contient pas de dossier médical.
@@ -92,12 +92,14 @@ MeshOP reprend une chaîne fonctionnelle déjà visible ailleurs : terminal terr
 | Document | Contenu |
 |---|---|
 | [Architecture](docs/ARCHITECTURE.md) | Conteneur, volumes, couches logicielles, flux |
-| [Installation](docs/INSTALLATION.md) | Déploiement du poste PC et branchement du M7 |
+| [Installation](docs/INSTALLATION.md) | Déploiement du poste PC, branchement du M7 en Ethernet, et branchement USB d’un nœud Meshtastic |
 | [Ports](port.md) | Ports de l’interface, du broker et de la passerelle |
 | Identifiants | Fichier local `mdp.md`, créé sur la machine du poste |
 | [Cartographie](docs/CARTOGRAPHIE.md) | Fond France, PMTiles, préparation de zone |
 | [Radio](docs/RADIO.md) | Meshtastic, MeshCore, APRS, cadre réglementaire |
 | [Emploi](docs/EMPLOI.md) | Scénarios citoyen, AASC et collectivité |
+| [Structure](docs/STRUCTURE.md) | Fiche de la structure gestionnaire |
+| [Main courante](docs/MAIN_COURANTE_UTILISATION.md) | Activations, corrections, exports CSV et PDF |
 | [Kit](docs/KIT.md) | Matériel et préparation avant le terrain |
 | [Données personnelles](docs/DONNEES-PERSONNELLES.md) | Géolocalisation, conservation, responsabilités |
 | [Licences](docs/LICENCES.md) | MIT du projet, et licences des briques voisines |
@@ -115,13 +117,13 @@ Dépôt : [https://github.com/F4EED/MeshOP](https://github.com/F4EED/MeshOP).
 ```bash
 git clone https://github.com/F4EED/MeshOP.git
 cd MeshOP
-git checkout v0.2.0
+git checkout v0.3.0
 docker compose up -d --build
 ```
 
 Puis ouverture de [http://meshop.local](http://meshop.local). Sur le PC, lancer une fois `scripts/nom-local.ps1` pour annoncer ce nom sur le réseau local. L’accès de secours reste [http://127.0.0.1:8765](http://127.0.0.1:8765). Sous Windows, `localhost` peut être pris par WSL en IPv6 et Firefox affiche alors une connexion réinitialisée. Depuis un autre PC, une tablette ou un téléphone du même réseau local, l’adresse est `http://meshop.local`, ou `http://ADRESSE-IP-DU-PC` si le nom n’est pas résolu. Le pare-feu du PC doit autoriser les ports 80 et 8765 sur le réseau privé. Les ports sont listés dans [port.md](port.md). Les identifiants de cette machine sont dans `mdp.md`. La procédure détaillée est dans [docs/INSTALLATION.md](docs/INSTALLATION.md). L’interface s’adapte à la largeur de l’écran. Dans la fenêtre **Fonds**, **Valider l'archive** fixe le fond à utiliser et ferme la fenêtre de choix. Le poste reste ouvert. Hors de cette archive, le fond France léger reste affiché.
 
-Dans l’interface, ouvrir la fenêtre Passerelle, indiquer l’adresse IP du ThinkNode M7, puis **Connecter le M7**. Le boîtier doit être la version Meshtastic, antennes branchées, RJ45 sur le même réseau que le PC. Le bouton **Deux écrans** place la carte en grand ; les autres fonctions s’ouvrent dans des fenêtres séparées. La page **Paramétrer le nœud Meshtastic** liste les canaux présents sur le M7. Le canal des waypoints et des positions se choisit là ; par défaut, MeshOP utilise `MeshOP-sign`.
+Dans l’interface, ouvrir la fenêtre **Passerelle**, laisser la liaison **Ethernet / TCP**, indiquer l’adresse IP du ThinkNode M7, puis **Connecter le nœud**. Le boîtier doit être la version Meshtastic, antennes branchées, RJ45 sur le même réseau que le PC. Pour un nœud Meshtastic branché en USB, choisir la liaison **USB** et le port série visible par le conteneur. Le bouton **Mode nuit** de la bannière passe le poste en affichage sombre ; le même bouton revient au mode jour. Dans la situation des nœuds, la case **Cacher les nœuds à l’état périmé** retire ces lignes de la liste, sans les retirer de la carte. Le bouton **Deux écrans** place la carte en grand ; les autres fonctions s’ouvrent dans des fenêtres séparées. La page **Paramétrer le nœud Meshtastic** liste les canaux présents sur le nœud. Le canal des waypoints et des positions se choisit là ; par défaut, MeshOP utilise `MeshOP-sign`.
 
 Un clic droit sur la carte du poste, de la fenêtre carte ou du terminal équipe ouvre **Nouveau signalement**. La position enregistrée est celle du clic. Un clic droit sur un waypoint déjà posé ouvre **Désactiver**, avec le motif faux, obsolète ou autre. Le signalement est stocké en base, posé sur ces cartes, et envoyé sur le mesh Meshtastic comme waypoint à la même position, avec le texte `SIG`, sur le canal MeshOP choisi. Le **Terminal équipe** s’ouvre depuis le poste, à `http://meshop.local/terrain`, sur le même réseau local. La fenêtre **Signalements** liste les faits déjà posés. Un signalement faux ou obsolète s’y désactive avec **Désactiver** : il quitte les cartes, et MeshOP renvoie le même waypoint, déverrouillé, avec `expire` à 1, plus le texte `SIGDEL`, sur le canal MeshOP, pour que les clients retirent le point. Cette suppression est répétée quelques secondes plus tard. Si le waypoint d’origine réapparaît ensuite sur le mesh, MeshOP renvoie la suppression. **Envoyer tous les waypoints** renvoie les waypoints des signalements actifs sur ce canal, et la suppression des signalements désactivés.
 

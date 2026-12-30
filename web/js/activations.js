@@ -102,6 +102,7 @@ const Activations = (() => {
         <button type="button" id="activation-poste" ${operation.courante || closed ? "disabled" : ""}>Ouvrir au poste</button>
         ${actions}
         <a class="button" href="/api/courante/export.csv?operation_id=${operationId}">Export CSV</a>
+        <a class="button" href="/api/courante/export.pdf?operation_id=${operationId}">Export PDF</a>
       </div>
       ${closed ? `<p class="window-note">Cette main courante est close. Les faits restent consultables.</p>` : `
       <form id="activation-entry" class="courante-entry">

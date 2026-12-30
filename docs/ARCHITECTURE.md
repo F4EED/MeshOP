@@ -1,6 +1,6 @@
 # Architecture
 
-Ce document décrit l’architecture de la version locale 0.2.0. Le numéro de version est le fichier `VERSION` à la racine du dépôt.
+Ce document décrit l’architecture de la version locale 0.3.0. Le numéro de version est le fichier `VERSION` à la racine du dépôt.
 
 ## Vue d’ensemble
 
@@ -18,6 +18,7 @@ Téléphone ou terminal
         ▼
    Balise mesh  ──── réseau privé ────  ThinkNode M7
                                            │ Ethernet TCP 4403
+                                           │ ou nœud Meshtastic en USB
                                            ▼
                               ┌─────────────────────────┐
                               │ Conteneur MeshOP        │
@@ -50,7 +51,9 @@ Le conteneur n’embarque pas les données de mission. Cartes téléchargées, c
 
 Le branchement par défaut est un Elecrow ThinkNode M7 en Ethernet sur le réseau local du PC. Le conteneur ouvre le port TCP 4403 de cette adresse. Ce mode fonctionne avec Docker Desktop, y compris sous Windows.
 
-L’USB reste possible plus tard. Sous Windows, Docker Desktop passe par WSL2, et la clé doit être rattachée à chaque débranchement ou redémarrage. Ce parcours est trop fragile pour le jour J tant que le RJ45 est disponible.
+Un nœud Meshtastic branché en USB peut tenir la même liaison, à la place de l’Ethernet. MeshOP ouvre alors le port série à 115200 bauds et échange la même trame. Le fichier `docker-compose.usb.yml` mappe ce port dans le conteneur, uniquement lorsque le périphérique existe. Sous Windows, Docker Desktop passe par WSL2 et ne transmet pas toujours un port COM. Dans ce cas, le RJ45 reste le branchement utilisable.
+
+Le choix jour ou nuit et le filtre des nœuds périmés restent dans le navigateur. Ils ne changent pas la configuration radio.
 
 Le broker public Meshtastic n’est pas utilisé pour un dispositif. Le canal et la clé appartiennent à l’organisation qui déploie. Le M7 ne doit pas rester sur un canal public pendant l’événement.
 
@@ -72,13 +75,14 @@ Le détail est dans [CARTOGRAPHIE.md](CARTOGRAPHIE.md).
 
 La première version conserve :
 
-- la configuration du dispositif ;
+- la configuration du dispositif, y compris la liaison radio : Ethernet vers le M7, ou USB vers un nœud Meshtastic ;
 - les équipes constituées, les balises affectées à chacune, leur statut et, lorsqu’elle a été lue sur la carte, la position géographique de l’équipe ;
 - les positions reçues, avec leur source et leur heure ;
 - les messages courts et les accusés ;
 - les signalements, avec famille, type, gravité, indicatif et position géographique ; un signalement désactivé reste en base, disparaît des cartes, et sa suppression est envoyée sur le canal MeshOP ; **Envoyer tous les waypoints** renvoie les waypoints actifs et les suppressions des signalements désactivés sur ce canal ;
 - le carnet de log ;
-- les opérations de type DPS, activation ou exercice, chacune avec sa main courante numérotée. Le dispositif déjà présent à la mise à jour est conservé comme opération courante. Les messages Mesh et les signalements, entrants ou sortants, alimentent automatiquement la main courante de l’opération ouverte au poste.
+- les opérations de type DPS, activation ou exercice, chacune avec sa main courante numérotée. Le dispositif déjà présent à la mise à jour est conservé comme opération courante. Les messages Mesh et les signalements, entrants ou sortants, alimentent automatiquement la main courante de l’opération ouverte au poste. Une correction de main courante ajoute une entrée ; l’originale reste en base et à l’écran ;
+- la fiche de la structure gestionnaire, le logo local, et l’historique de ses modifications. Les exports CSV et PDF de main courante reprennent cet en-tête et en gardent une copie.
 
 Elle ne conserve pas de dossier médical. Les règles de durée et d’accès sont dans [DONNEES-PERSONNELLES.md](DONNEES-PERSONNELLES.md).
 

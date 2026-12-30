@@ -1,7 +1,8 @@
-"""Client TCP pour la passerelle Elecrow ThinkNode M7, version Meshtastic.
+"""Client Meshtastic : TCP vers la passerelle Ethernet, ou USB vers un nœud.
 
-Le boîtier ESP32-S3 + LR1110 expose l'API téléphone sur Ethernet, port 4403.
-Un seul client TCP peut être connecté à la fois.
+Le ThinkNode M7 expose l'API téléphone sur Ethernet, port 4403.
+Un nœud Meshtastic branché en USB expose la même trame, à 115200 bauds.
+Un seul client peut tenir la liaison à la fois.
 """
 
 from __future__ import annotations
@@ -77,6 +78,8 @@ class MeshtasticGateway:
         self._sock: socket.socket | None = None
         self.host = ""
         self.port = 4403
+        self.link = "tcp"
+        self.serial_port = ""
         self.state = "idle"
         self.detail = "Passerelle non configurée"
         self.my_node_num: int | None = None
@@ -94,7 +97,9 @@ class MeshtasticGateway:
                 "detail": self.detail,
                 "host": self.host,
                 "port": self.port,
-                "model": "Elecrow ThinkNode M7",
+                "link": self.link,
+                "serial_port": self.serial_port,
+                "model": "Nœud Meshtastic" if self.link == "usb" else "Elecrow ThinkNode M7",
                 "my_node_num": self.my_node_num,
                 "my_node_id": node_id_from_num(self.my_node_num) if self.my_node_num is not None else None,
                 "firmware": self.firmware,
@@ -202,13 +207,33 @@ class MeshtasticGateway:
         time.sleep(0.4)
         return {"ok": True, "detail": "Réglages envoyés au nœud. Il peut redémarrer."}
 
-    def configure(self, host: str, port: int = 4403) -> None:
+    def configure(
+        self,
+        host: str,
+        port: int = 4403,
+        link: str = "tcp",
+        serial_port: str = "",
+    ) -> None:
         host = (host or "").strip()
+        link = "usb" if str(link or "").strip().lower() == "usb" else "tcp"
+        serial_port = (serial_port or "").strip()
         with self._lock:
-            changed = host != self.host or int(port) != self.port
+            changed = (
+                host != self.host
+                or int(port) != self.port
+                or link != self.link
+                or serial_port != self.serial_port
+            )
             self.host = host
             self.port = int(port) or 4403
-        if not host:
+            self.link = link
+            self.serial_port = serial_port
+        if link == "usb":
+            if not serial_port:
+                self.stop()
+                self._set_state("idle", "Indiquez le port USB du nœud Meshtastic")
+                return
+        elif not host:
             self.stop()
             self._set_state("idle", "Indiquez l'adresse IP de l'Elecrow ThinkNode M7")
             return
@@ -227,7 +252,7 @@ class MeshtasticGateway:
         if sock is not None:
             try:
                 sock.shutdown(socket.SHUT_RDWR)
-            except OSError:
+            except (OSError, AttributeError):
                 pass
             try:
                 sock.close()
@@ -318,24 +343,30 @@ class MeshtasticGateway:
 
     def _run(self) -> None:
         while not self._stop.is_set():
-            host, port = self.host, self.port
-            if not host:
+            link, host, port, serial_port = self.link, self.host, self.port, self.serial_port
+            if link == "usb":
+                if not serial_port:
+                    return
+            elif not host:
                 return
             try:
-                self._session(host, port)
+                self._session(link, host, port, serial_port)
             except Exception as exc:  # noqa: BLE001 - la boucle doit survivre à une coupure
                 if self._stop.is_set():
                     return
-                self._set_state("error", f"Connexion M7 interrompue : {exc}")
+                self._set_state("error", f"Connexion au nœud interrompue : {exc}")
                 self.on_event("gateway", self.snapshot())
                 self._stop.wait(3)
 
-    def _session(self, host: str, port: int) -> None:
-        self._set_state("connecting", f"Connexion à {host}:{port}")
+    def _session(self, link: str, host: str, port: int, serial_port: str) -> None:
+        if link == "usb":
+            self._set_state("connecting", f"Connexion USB à {serial_port}")
+        else:
+            self._set_state("connecting", f"Connexion à {host}:{port}")
         with self._lock:
             self._radio = self._empty_radio()
         self.on_event("gateway", self.snapshot())
-        sock = socket.create_connection((host, port), timeout=8)
+        sock = _open_usb(serial_port) if link == "usb" else socket.create_connection((host, port), timeout=8)
         sock.settimeout(1.0)
         self._sock = sock
         sock.sendall(bytes([START1, START1, START1, START1]))
@@ -352,7 +383,9 @@ class MeshtasticGateway:
             except socket.timeout:
                 continue
             if not chunk:
-                raise ConnectionError("le M7 a fermé la liaison TCP")
+                if link == "usb":
+                    continue
+                raise ConnectionError("le nœud a fermé la liaison")
             buffer.extend(chunk)
             for payload in _frames(buffer):
                 stage = self._handle_from_radio(payload, stage)
@@ -395,7 +428,8 @@ class MeshtasticGateway:
             return 2
         if complete == 69421 and stage == 2:
             label = self.firmware or "firmware inconnu"
-            self._set_state("connected", f"Elecrow ThinkNode M7 connecté, {label}")
+            cible = self.serial_port if self.link == "usb" else "Elecrow ThinkNode M7"
+            self._set_state("connected", f"{cible} connecté, {label}")
             self.on_event("gateway", self.snapshot())
             try:
                 self._send_admin(admin_message(3, flag=True))
@@ -556,7 +590,7 @@ class MeshtasticGateway:
     def _send(self, payload: bytes) -> None:
         sock = self._sock
         if sock is None:
-            raise ConnectionError("socket M7 absente")
+            raise ConnectionError("liaison au nœud absente")
         header = bytes([START1, START2, (len(payload) >> 8) & 0xFF, len(payload) & 0xFF])
         with self._send_lock:
             sock.sendall(header + payload)
@@ -579,6 +613,69 @@ def _position(payload: bytes) -> dict[str, Any]:
     if altitude is not None:
         result["altitude"] = altitude
     return result
+
+
+class _UsbLink:
+    """Port série Meshtastic : même trame que le TCP, 115200 bauds."""
+
+    def __init__(self, port: str) -> None:
+        try:
+            import serial
+        except ImportError as exc:
+            raise ConnectionError("La liaison USB demande le module pyserial") from exc
+        self._serial = serial.Serial(port=port, baudrate=115200, timeout=1)
+
+    def settimeout(self, _timeout: float) -> None:
+        return
+
+    def sendall(self, data: bytes) -> None:
+        self._serial.write(data)
+        self._serial.flush()
+
+    def recv(self, size: int) -> bytes:
+        chunk = self._serial.read(size)
+        return chunk or b""
+
+    def shutdown(self, _how: int) -> None:
+        return
+
+    def close(self) -> None:
+        self._serial.close()
+
+
+def _open_usb(port: str) -> _UsbLink:
+    port = (port or "").strip()
+    upper = port.upper()
+    linux = port.startswith("/dev/tty") and all(char.isalnum() or char in "/_" for char in port)
+    windows = upper.startswith("COM") and upper[3:].isdigit()
+    if not (linux or windows):
+        raise ConnectionError("Port USB invalide")
+    return _UsbLink(port)
+
+
+def list_serial_ports() -> list[dict[str, str]]:
+    found: list[dict[str, str]] = []
+    seen: set[str] = set()
+    try:
+        from serial.tools import list_ports
+
+        for item in list_ports.comports():
+            device = str(item.device)
+            if device in seen:
+                continue
+            seen.add(device)
+            found.append({"device": device, "label": item.description or device})
+    except Exception:
+        pass
+    from glob import glob
+
+    for pattern in ("/dev/ttyUSB*", "/dev/ttyACM*", "/dev/ttyAMA*"):
+        for path in sorted(glob(pattern)):
+            if path in seen:
+                continue
+            seen.add(path)
+            found.append({"device": path, "label": path})
+    return found
 
 
 def _frames(buffer: bytearray) -> list[bytes]:

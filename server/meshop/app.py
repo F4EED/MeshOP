@@ -22,7 +22,7 @@ from meshop import __version__
 from meshop.bootstrap import load_secrets
 from meshop.extract import Extractor
 from meshop.maps import list_maps, range_response, resolve_map
-from meshop.meshtastic_tcp import MeshtasticGateway
+from meshop.meshtastic_tcp import MeshtasticGateway, list_serial_ports
 from meshop.signalements import catalog as signalement_catalog
 from meshop.signalements import clear_text as signalement_clear_text
 from meshop.signalements import decorate as decorate_signalement
@@ -339,7 +339,7 @@ gateway = MeshtasticGateway(publish)
 app = FastAPI(title="MeshOP", version=__version__)
 app.include_router(build_router(courante, emit))
 sessions: set[str] = set()
-PUBLIC_PATHS = {"/login", "/login.html", "/css/app.css", "/api/login"}
+PUBLIC_PATHS = {"/login", "/login.html", "/css/app.css", "/js/theme.js", "/api/login"}
 
 
 def auth_required() -> bool:
@@ -385,10 +385,12 @@ UI_ASSETS = (
     "/js/console.js",
     "/js/courante.js",
     "/js/activations.js",
+    "/js/structure.js",
     "/js/carte.js",
     "/js/terrain.js",
     "/js/fenetre.js",
     "/js/settings.js",
+    "/js/theme.js",
 )
 
 
@@ -439,6 +441,8 @@ class ConfigIn(BaseModel):
     operation_name: str | None = None
     gateway_host: str | None = None
     gateway_port: int | None = None
+    gateway_link: str | None = None
+    gateway_serial: str | None = None
 
 
 class MessageIn(BaseModel):
@@ -509,8 +513,13 @@ async def startup() -> None:
         config["gateway_host"] = env_host
         config = store.write_config(config)
     gateway.set_radio_channel_name(str(config.get("radio_channel_name") or "MeshOP-sign"))
-    if config.get("gateway_host"):
-        gateway.configure(config["gateway_host"], int(config.get("gateway_port") or 4403))
+    if config.get("gateway_link") == "usb" or config.get("gateway_host"):
+        gateway.configure(
+            config.get("gateway_host", ""),
+            int(config.get("gateway_port") or 4403),
+            str(config.get("gateway_link") or "tcp"),
+            str(config.get("gateway_serial") or ""),
+        )
         threading.Thread(target=catch_up_waypoints, name="meshop-waypoints", daemon=True).start()
     store.add_journal("Poste MeshOP démarré", "system")
 
@@ -529,6 +538,21 @@ def status() -> dict[str, Any]:
         "maps": list_maps(DATA),
         "extract": extractor.status(),
         "broker": broker_status(),
+        "operation": _current_operation_status(),
+    }
+
+
+def _current_operation_status() -> dict[str, Any] | None:
+    try:
+        current = courante.current_operation()
+    except ValueError:
+        return None
+    return {
+        "id": current["id"],
+        "reference": current["reference"],
+        "nom": current["nom"],
+        "type_operation": current["type_operation"],
+        "statut": current["statut"],
     }
 
 
@@ -582,7 +606,7 @@ def terrain_page() -> HTMLResponse:
 
 @app.get("/fenetre/{name}")
 def panel_page(name: str) -> HTMLResponse:
-    if name not in {"noeuds", "equipes", "messages", "journal", "courante", "activations", "passerelle", "fonds", "signalements", "tableau"}:
+    if name not in {"noeuds", "equipes", "messages", "journal", "courante", "activations", "passerelle", "fonds", "signalements", "tableau", "structure"}:
         raise HTTPException(status_code=404, detail="Fenêtre inconnue")
     return html_page("fenetre.html")
 
@@ -790,6 +814,11 @@ def add_journal(entry: JournalIn) -> dict[str, Any]:
     return saved
 
 
+@app.get("/api/serial-ports")
+def serial_ports() -> list[dict[str, str]]:
+    return list_serial_ports()
+
+
 @app.post("/api/config")
 def save_config(payload: ConfigIn) -> dict[str, Any]:
     current = store.read_config()
@@ -797,11 +826,22 @@ def save_config(payload: ConfigIn) -> dict[str, Any]:
     current.update(incoming)
     saved = store.write_config(current)
     courante.sync_current_name(saved.get("operation_name", ""))
-    gateway.configure(saved.get("gateway_host", ""), int(saved.get("gateway_port") or 4403))
-    store.add_journal(
-        f"Passerelle Elecrow ThinkNode M7 : {saved.get('gateway_host') or 'non configurée'}",
-        "system",
+    gateway.configure(
+        saved.get("gateway_host", ""),
+        int(saved.get("gateway_port") or 4403),
+        str(saved.get("gateway_link") or "tcp"),
+        str(saved.get("gateway_serial") or ""),
     )
+    gateway_keys = {"gateway_host", "gateway_port", "gateway_link", "gateway_serial"}
+    if gateway_keys.intersection(incoming):
+        if saved.get("gateway_link") == "usb":
+            detail = saved.get("gateway_serial") or "non configuré"
+            store.add_journal(f"Nœud Meshtastic USB : {detail}", "system")
+        else:
+            store.add_journal(
+                f"Passerelle Elecrow ThinkNode M7 : {saved.get('gateway_host') or 'non configurée'}",
+                "system",
+            )
     return saved
 
 

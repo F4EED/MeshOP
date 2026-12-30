@@ -6,9 +6,11 @@
   <title>MeshOP — Poste</title>
   <link rel="stylesheet" href="/vendor/maplibre-gl.css">
   <link rel="stylesheet" href="/css/app.css">
+  <script src="/js/theme.js"></script>
 </head>
 <body>
   <div class="console-shell">
+    <div id="exercice-banner" class="exercice-banner" hidden>EXERCICE — ne pas confondre avec une opération réelle</div>
     <header class="banner">
       <div class="brand">
         <strong>MeshOP</strong>
@@ -20,6 +22,7 @@
       <span id="display-mode" class="mode-badge normal" title="Mode d'affichage de la carte et de la situation">Mode normal</span>
       <time id="clock" class="clock"></time>
       <div class="lamps">
+        <button type="button" class="theme-toggle" data-theme-toggle>Mode nuit</button>
         <span id="map-status" class="lamp">Carte</span>
         <span id="gateway-status" class="lamp">M7</span>
         <span id="broker-status" class="lamp">Broker</span>
@@ -41,6 +44,7 @@
       <button type="button" data-open="passerelle">Passerelle</button>
       <button type="button" data-open="fonds">Fonds</button>
       <button type="button" data-open="settings">Nœud radio</button>
+      <button type="button" data-open="structure">Structure</button>
     </nav>
 
     <main class="workspace" id="workspace">
@@ -64,7 +68,10 @@
               <button type="button" data-scope="teams">Équipes constituées</button>
               <button type="button" data-scope="all">Tous les nœuds</button>
             </div>
-            <input id="node-filter" type="search" placeholder="Filtrer un indicatif">
+            <div class="situation-tools">
+              <input id="node-filter" type="search" placeholder="Filtrer un indicatif">
+              <label class="check"><input id="hide-stale-nodes" type="checkbox"> Cacher les nœuds à l’état périmé</label>
+            </div>
             <div id="node-table"></div>
           </div>
         </section>

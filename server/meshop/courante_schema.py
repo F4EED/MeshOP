@@ -322,8 +322,85 @@ def apply_migrations(conn: sqlite3.Connection, operation_name: str) -> None:
             "INSERT INTO schema_migrations (version, applied_at) VALUES (1, ?)",
             (_now(),),
         )
+        applied.add(1)
     else:
         _ensure_fts(conn)
+    if 2 not in applied:
+        _migrate_structure(conn)
+        conn.execute(
+            "INSERT INTO schema_migrations (version, applied_at) VALUES (2, ?)",
+            (_now(),),
+        )
+
+
+def _columns(conn: sqlite3.Connection, table: str) -> set[str]:
+    return {row[1] for row in conn.execute(f"PRAGMA table_info({table})")}
+
+
+def _add_column(conn: sqlite3.Connection, table: str, definition: str) -> None:
+    name = definition.split()[0]
+    if name not in _columns(conn, table):
+        conn.execute(f"ALTER TABLE {table} ADD COLUMN {definition}")
+
+
+def _migrate_structure(conn: sqlite3.Connection) -> None:
+    """Ajoute la fiche structure sans toucher aux opérations déjà enregistrées."""
+    for definition in (
+        "nom_officiel TEXT NOT NULL DEFAULT ''",
+        "nom_court TEXT NOT NULL DEFAULT ''",
+        "type_structure TEXT NOT NULL DEFAULT 'AUTRE'",
+        "adresse TEXT NOT NULL DEFAULT ''",
+        "telephone TEXT NOT NULL DEFAULT ''",
+        "courriel TEXT NOT NULL DEFAULT ''",
+        "site_web TEXT NOT NULL DEFAULT ''",
+        "siren TEXT NOT NULL DEFAULT ''",
+        "rna TEXT NOT NULL DEFAULT ''",
+        "agrement TEXT NOT NULL DEFAULT ''",
+        "fonction_signataire TEXT NOT NULL DEFAULT ''",
+        "mention_diffusion TEXT NOT NULL DEFAULT ''",
+        "logo_fichier TEXT NOT NULL DEFAULT ''",
+        "updated_at TEXT NOT NULL DEFAULT ''",
+    ):
+        _add_column(conn, "organisations", definition)
+    now = _now()
+    conn.execute(
+        """
+        UPDATE organisations
+        SET nom_officiel = CASE WHEN TRIM(nom_officiel) = '' THEN nom ELSE nom_officiel END,
+            nom_court = CASE WHEN TRIM(nom_court) = '' THEN nom ELSE nom_court END,
+            type_structure = CASE WHEN TRIM(type_structure) = '' THEN 'AUTRE' ELSE type_structure END,
+            mention_diffusion = CASE
+                WHEN TRIM(mention_diffusion) = '' THEN 'Diffusion interne'
+                ELSE mention_diffusion
+            END,
+            updated_at = CASE WHEN TRIM(updated_at) = '' THEN ? ELSE updated_at END
+        """,
+        (now,),
+    )
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS organisation_modifications (
+            id INTEGER PRIMARY KEY,
+            organisation_id INTEGER NOT NULL REFERENCES organisations(id),
+            date_modification TEXT NOT NULL,
+            champ TEXT NOT NULL,
+            ancienne_valeur TEXT NOT NULL DEFAULT '',
+            nouvelle_valeur TEXT NOT NULL DEFAULT '',
+            motif TEXT NOT NULL DEFAULT ''
+        )
+        """
+    )
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS documents_entetes (
+            id INTEGER PRIMARY KEY,
+            document_type TEXT NOT NULL,
+            operation_id INTEGER REFERENCES operations(id),
+            created_at TEXT NOT NULL,
+            entete_json TEXT NOT NULL
+        )
+        """
+    )
 
 
 def _seed(conn: sqlite3.Connection, operation_name: str) -> None:
