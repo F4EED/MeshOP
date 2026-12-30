@@ -123,6 +123,25 @@ docker compose up -d --build
 
 Puis ouverture de [http://meshop.local](http://meshop.local). Sur le PC, lancer une fois `scripts/nom-local.ps1` pour annoncer ce nom sur le réseau local. L’accès de secours reste [http://127.0.0.1:8765](http://127.0.0.1:8765). Sous Windows, `localhost` peut être pris par WSL en IPv6 et Firefox affiche alors une connexion réinitialisée. Depuis un autre PC, une tablette ou un téléphone du même réseau local, l’adresse est `http://meshop.local`, ou `http://ADRESSE-IP-DU-PC` si le nom n’est pas résolu. Le pare-feu du PC doit autoriser les ports 80 et 8765 sur le réseau privé. Les ports sont listés dans [port.md](port.md). Les identifiants de cette machine sont dans `mdp.md`. La procédure détaillée est dans [docs/INSTALLATION.md](docs/INSTALLATION.md). L’interface s’adapte à la largeur de l’écran. Dans la fenêtre **Fonds**, **Valider l'archive** fixe le fond à utiliser et ferme la fenêtre de choix. Le poste reste ouvert. Hors de cette archive, le fond France léger reste affiché.
 
+## Mise à jour
+
+Sur une autre machine où MeshOP est déjà installé, se placer dans le dépôt cloné, récupérer la version publiée, puis reconstruire le conteneur. Le volume Docker `meshop-data`, le fichier local `.env` et les cartes déjà préparées restent en place. Ne pas lancer `docker compose down -v` : cette commande supprimerait le volume.
+
+```bash
+cd MeshOP
+git fetch origin --tags
+git checkout v0.3.0
+docker compose up -d --build
+```
+
+Les mêmes commandes conviennent sous Windows, dans PowerShell, depuis le dossier du dépôt. Internet est nécessaire pour `git fetch` et pour reconstruire l’image. Ensuite, rouvrir [http://meshop.local](http://meshop.local) et vérifier que la barre d’état indique `MeshOP 0.3.0`. Si le poste utilise un nœud Meshtastic en USB, relancer avec les deux fichiers Compose :
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.usb.yml up -d --build
+```
+
+La procédure détaillée est dans [docs/INSTALLATION.md](docs/INSTALLATION.md).
+
 Dans l’interface, ouvrir la fenêtre **Passerelle**, laisser la liaison **Ethernet / TCP**, indiquer l’adresse IP du ThinkNode M7, puis **Connecter le nœud**. Le boîtier doit être la version Meshtastic, antennes branchées, RJ45 sur le même réseau que le PC. Pour un nœud Meshtastic branché en USB, choisir la liaison **USB** et le port série visible par le conteneur. Le bouton **Mode nuit** de la bannière passe le poste en affichage sombre ; le même bouton revient au mode jour. Dans la situation des nœuds, la case **Cacher les nœuds à l’état périmé** retire ces lignes de la liste, sans les retirer de la carte. Le bouton **Deux écrans** place la carte en grand ; les autres fonctions s’ouvrent dans des fenêtres séparées. La page **Paramétrer le nœud Meshtastic** liste les canaux présents sur le nœud. Le canal des waypoints et des positions se choisit là ; par défaut, MeshOP utilise `MeshOP-sign`.
 
 Un clic droit sur la carte du poste, de la fenêtre carte ou du terminal équipe ouvre **Nouveau signalement**. La position enregistrée est celle du clic. Un clic droit sur un waypoint déjà posé ouvre **Désactiver**, avec le motif faux, obsolète ou autre. Le signalement est stocké en base, posé sur ces cartes, et envoyé sur le mesh Meshtastic comme waypoint à la même position, avec le texte `SIG`, sur le canal MeshOP choisi. Le **Terminal équipe** s’ouvre depuis le poste, à `http://meshop.local/terrain`, sur le même réseau local. La fenêtre **Signalements** liste les faits déjà posés. Un signalement faux ou obsolète s’y désactive avec **Désactiver** : il quitte les cartes, et MeshOP renvoie le même waypoint, déverrouillé, avec `expire` à 1, plus le texte `SIGDEL`, sur le canal MeshOP, pour que les clients retirent le point. Cette suppression est répétée quelques secondes plus tard. Si le waypoint d’origine réapparaît ensuite sur le mesh, MeshOP renvoie la suppression. **Envoyer tous les waypoints** renvoie les waypoints des signalements actifs sur ce canal, et la suppression des signalements désactivés.

@@ -3,6 +3,12 @@
 Le format suit l’idée de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 Le numéro de version est celui du fichier `VERSION`. Une version publiée porte l’étiquette Git `v` suivie de ce numéro.
 
+## [Non publié]
+
+### Ajouté
+
+- Documentation : le README et la procédure d’installation donnent les commandes pour mettre à jour un poste déjà installé, en conservant le volume de données.
+
 ## [0.3.0] - 2026-12-30
 
 ### Ajouté

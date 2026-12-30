@@ -45,6 +45,27 @@ Le volume conserve :
 
 Arrêter ou mettre à jour le conteneur ne supprime pas ce volume.
 
+## Mise à jour
+
+Sur une machine où MeshOP tourne déjà, rester dans le dépôt cloné. Récupérer les étiquettes publiées, se placer sur la version voulue, puis reconstruire le conteneur.
+
+```bash
+cd MeshOP
+git fetch origin --tags
+git checkout v0.3.0
+docker compose up -d --build
+```
+
+Ces commandes fonctionnent aussi sous Windows, dans PowerShell. Elles demandent Internet pour télécharger la version et reconstruire l’image. Le fichier local `.env` n’est pas dans le dépôt : il reste sur la machine. Le volume `meshop-data` conserve la configuration, les équipes, les activations, les mains courantes et les cartes. Ne pas utiliser `docker compose down -v`.
+
+Après le redémarrage, ouvrir `http://meshop.local` et vérifier que la barre d’état indique `MeshOP 0.3.0`. Reconnecter la passerelle si le poste l’indique.
+
+Si le nœud est branché en USB, relancer avec le fichier USB :
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.usb.yml up -d --build
+```
+
 ## Passerelle Elecrow ThinkNode M7
 
 Le M7 retenu est la version Meshtastic : ESP32-S3, LR1110, Ethernet 100 Mb/s, PoE IEEE 802.3af en option. La version LoRaWAN du même boîtier ne parle pas ce protocole.
